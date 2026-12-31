@@ -2,6 +2,10 @@
 
 直接打开 dist/generator.html，选功能、挑样子、预览、导出独立 HTML。手机请使用允许下载和本地存储的浏览器。安装包构建脚本仅供后续调试。
 
+**下载（0.7.6 公开测试）**：[GitHub Releases](https://github.com/Ann-luo/pocket-forge/releases/tag/v0.7.6) — `pocket-forge-v0.7.6-release.apk`（正式签名，可直接覆盖 v0.1.0-stage0）与 `pocket-forge-v0.7.6.html`（单文件），各附 `.sha256`。
+
+**搜索关键词 / Keywords**：掌间造物、PocketForge、pocket-forge、小手机生成器、AI 小手机生成器、AI 小手机、虚拟手机、AI 陪伴桌面、可视化编辑器、无代码 / no-code、低代码 / low-code、App Builder、HTML Generator、离线单文件 HTML、Android APK、Vue 3、TypeScript、UI Builder、公开测试 / public beta。
+
 ## 公测声明
 
 掌间造物是个人兴趣驱动的免费、非商业项目，现阶段为公开测试。欢迎体验和反馈，但**不承诺逐条回复反馈、修复所有问题、提供技术支持或定期更新**。是否处理及何时更新由作者按兴趣、时间和精力自行决定。软件按现状提供，可能有兼容性问题、功能缺失和 Bug；请自行判断使用并备份重要数据。感谢理解，轻松创作就好。
@@ -82,3 +86,11 @@ CHROMIUM_PATH=/path/to/chromium python tools/smoke.py
 配方保存设计、手写小页和素材。分享前检查有没有私密内容。不要分享私人备份。预览存档独立于导出文件，同一生成器的多次预览共用预览区。命名空间只防误串档，不提供加密。请只打开可信 HTML。AI 默认未配置，开启后请求发向自行指定的服务商。
 
 开发请看《给Kit的接手说明.md》。保留原项目 CC BY-NC 4.0 非商业许可及署名，第三方素材与依赖遵循各自许可。docs 下的旧文档仅作历史参考。
+
+## 边界、权限、安全与免责声明
+
+- [DISCLAIMER.md](./DISCLAIMER.md)：个人兴趣、非商业、公开测试、按现状提供、不承诺支持/更新、AI/第三方/数据迁移风险与责任边界。
+- [PRIVACY.md](./PRIVACY.md)：本地优先、无作者账号/云端遥测；API Key 只在本机本地存储，不进配方/普通备份；启用第三方 AI/语音时数据直达你配置的服务商；私人备份/导出请当私密文件保管。
+- [SECURITY.md](./SECURITY.md)：支持范围、GitHub 私密漏洞报告渠道、无赏金；本地 Key 非专用加密保险箱、自定义接口与 Android 当前允许明文 HTTP、只打开可信 HTML 等安全边界。
+- [PERMISSIONS.md](./PERMISSIONS.md)：APK 当前声明四项权限（INTERNET / RECORD_AUDIO / POST_NOTIFICATIONS / REQUEST_INSTALL_PACKAGES，沿用早期壳的能力，部分为保留项）；不声明通讯录/定位/短信/存储等；`allowBackup=false`。
+- 使用、导入/迁移、更新或分发前请先读上述文件。尤其记住：**更新前先备份；不分享私人备份和 Key；AI/语音费用与第三方隐私政策由使用者自行判断；本项目 CC BY-NC 4.0，不允许未授权商业使用。**
