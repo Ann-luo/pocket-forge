@@ -1,0 +1,40 @@
+0.7.3 npm run check PASS
+npm test 255/255 PASS
+9/9 PASS (desktop planner)
+16/16 PASS
+5/5 PASS
+21/21 PASS
+25/25 PASS
+21/21 PASS
+29/29 PASS
+12/12 PASS
+31/31 PASS
+27/27 PASS
+30/30 PASS
+29/29 PASS
+
+PASS 功能与密度预设选中状态跨 Tab 和刷新保留
+PASS 改动模块/行列数后正确显示自定义，返回、刷新仍可见
+PASS 真实导出并重导入，预设自定义状态由配方真实内容回显
+PASS cherry 320/390/430 宽度全部已注册 App 打开、标题可见、无横向溢出
+PASS matcha 320/390/430 宽度全部已注册 App 打开、标题可见、无横向溢出
+PASS moonlight 320/390/430 宽度全部已注册 App 打开、标题可见、无横向溢出
+PASS pixel 320/390/430 宽度全部已注册 App 打开、标题可见、无横向溢出
+PASS mist 320/390/430 宽度全部已注册 App 打开、标题可见、无横向溢出
+PASS 美化后本地聊天、计算、备忘、待办、日历、记忆、论坛、工坊、相册、心情、时钟、计数器操作成功
+UI_BROWSER_PASS
+
+PASS 编辑器新增、命名、排序、删除分页；空页保留
+PASS 跨页移动内置 App/自定义 App/组件/设置；独立列数、行数、图标、间距、留白；草稿刷新不丢
+PASS 390×844 编辑器实时预览：真实触摸左滑/右滑与点按页码，空页可到达
+PASS 实际下载 HTML 成品和 JSON 配方；两份分页配置内容与草稿一致
+PASS 320×640 成品：离线打开、左右滑、上一/下一页、计算器、自定义计数器、无横向溢出
+PASS 390×844 成品：离线打开、左右滑、上一/下一页、计算器、自定义计数器、无横向溢出
+PASS 430×932 成品：离线打开、左右滑、上一/下一页、计算器、自定义计数器、无横向溢出
+PASS 导入已生成 HTML 与 JSON 后可继续编辑，分页配置完全一致
+PASS 分类分页：预览/导出成品均可点击分类及触屏滑动，分类正确显隐
+PASS 单页滚动：预览/成品实际滚动、所有分区可访问、不显示横向翻页控件
+ALL DESKTOP BROWSER CHECKS PASSED
+
+ROOMS_OK import, reload and switch
+BROWSER_OK draft, undo, reload, preview, export x2, storage, 3 widths x 8 pages, transfer

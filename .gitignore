@@ -1,15 +1,16 @@
-# 依赖与构建中间产物（npm ci && npm run build 可重建）
 node_modules/
 build/
+dist/editor.js
 dist/core/
 dist/release/
-
-# 本地签名/打包杂物，不进仓库
+*.apk
 *.idsig
 *.keystore
 *.jks
 *.p12
 *.pfx
 *.bak
+__pycache__/
 .DS_Store
 Thumbs.db
+# dist/generator.html 为直接可用的正式单文件，保留。

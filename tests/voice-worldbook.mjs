@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import {presetRecipe} from '../dist/core/meta.js';
+import {validateRecipe} from '../dist/core/validate.js';
+import {assembleSettings,FEATURE_PRESETS} from '../dist/core/features.js';
+import {packRecipe} from '../dist/core/pack.js';
+import {JSDOM} from 'jsdom';
+const r=presetRecipe('cherry');r.modules=[...r.modules,'worldbook-app'];r.features=['chat-voice'];
+for(const k of ['ttsKey','stt_key']){assert(validateRecipe({...r,options:{[k]:'never-export'}}).some(x=>x.code==='secret-in-recipe'));console.log('PASS 语音密钥不能进入配方',k)}
+assert(FEATURE_PRESETS.every(p=>p.modules.includes('ai-engine')&&p.features.includes('chat-voice')));console.log('PASS 三套功能预设支持可选 AI 和语音');
+const defs=assembleSettings(r.modules,r.features,['voice-stt-mode','voice-tts-mode','voice-auto']);
+for(const id of ['voice-stt-mode','voice-tts-mode','voice-auto'])assert(defs.find(x=>x.id===id)?.visible);
+console.log('PASS 语音核心设置不可被意外隐藏');
+const dom=new JSDOM(packRecipe(r,'voice_test_'),{runScripts:'dangerously',url:'https://example.invalid'});
+const w=dom.window;
+assert(w.document.querySelector('#page-worldbook-app'));
+assert(w.document.querySelector('[data-set=ai-format]').closest('details').open);
+assert(w.document.querySelector('[data-set=voice-stt-mode]').closest('details').open);
+assert(w.document.querySelector('#set-ai-key'));
+assert.equal(w.genSetting('voice-auto'),false);
+w.pfDB.setItem('gen_settings',JSON.stringify({'voice-stt-mode':'api','ai-model':'demo','role-name':'本机'}));
+w.pfDB.setItem('gen_ai_cfg',JSON.stringify({ttsKey:'never-export',sttKey:'never-export'}));
+const bk=JSON.stringify(w.genCollect());assert(!bk.includes('never-export')&&!bk.includes('voice-stt-mode')&&!bk.includes('ai-model'));assert(bk.includes('role-name'));dom.window.close();
+console.log('PASS 真实成品设置与备份密钥隔离');

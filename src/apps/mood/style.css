@@ -1,0 +1,5 @@
+.pf-panel {padding:18px; background:linear-gradient(145deg,var(--surface),var(--tile));border-radius:var(--radius)}
+h3{margin:4px 0 16px;font-family:var(--font-display)}
+.chip-btn[aria-pressed=true]{background:var(--accent);color:var(--on-accent)}
+.primary-btn{width:100%;margin-top:8px}
+.past p{white-space:pre-wrap}

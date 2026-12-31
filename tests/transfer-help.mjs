@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import {packRecipe} from '../dist/core/pack.js';
+import {presetRecipe} from '../dist/core/meta.js';
+import {JSDOM} from 'jsdom';
+const r=presetRecipe('moonlight');r.modules.push('memory-engine');
+const dom=new JSDOM(packRecipe(r,'help_test_'),{runScripts:'dangerously',url:'https://example.invalid'}),w=dom.window;
+const doc=w.document,rescue=doc.querySelector('#rescue').textContent,help=doc.querySelector('#page-settings .manual-app').textContent;
+for(const name of ['小手机（p-ent-phone）','掌间造物生成的小手机','不是掌间造物的旧版本','pent_backup_pocketforge.json','最新','部分'])assert(rescue.includes(name)||help.includes(name),name);
+assert(help.includes('小手机（p-ent-phone）→ 生成版')&&help.includes('生成版 → 小手机（p-ent-phone）'));
+assert(doc.getElementById('pf-direct-backup').textContent.includes('不含 AI/语音密钥和 PIN'));
+assert(doc.getElementById('page-memory-engine').textContent.includes('小手机（p-ent-phone）'));
+console.log('PASS 三个名称、双向迁移流程、生成版独立备份和记忆互通说明清晰');
+dom.window.close();

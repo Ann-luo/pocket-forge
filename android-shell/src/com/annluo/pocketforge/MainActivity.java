@@ -322,7 +322,7 @@ public class MainActivity extends Activity {
                     values.put(MediaStore.Images.Media.DISPLAY_NAME, name);
                     values.put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg");
                     values.put(MediaStore.Images.Media.RELATIVE_PATH,
-        Environment.DIRECTORY_PICTURES + "/PocketForge");
+                            Environment.DIRECTORY_PICTURES + "/PocketForge-掌间造物");
                     Uri uri = getContentResolver().insert(
                             MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
                     if (uri == null) return false;
@@ -339,7 +339,7 @@ public class MainActivity extends Activity {
                     }
                 }
                 runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                "已保存到系统相册 Pictures/PocketForge", Toast.LENGTH_SHORT).show());
+                        "已保存到系统相册 Pictures/PocketForge-掌间造物", Toast.LENGTH_SHORT).show());
                 return true;
             } catch (Exception e) {
                 return false;
@@ -368,7 +368,7 @@ public class MainActivity extends Activity {
                     values.put(MediaStore.Downloads.DISPLAY_NAME, name);
                     values.put(MediaStore.Downloads.MIME_TYPE, mime);
                     values.put(MediaStore.Downloads.RELATIVE_PATH,
-                Environment.DIRECTORY_DOWNLOADS + "/PocketForge");
+                            Environment.DIRECTORY_DOWNLOADS + "/PocketForge-掌间造物");
                     Uri uri = getContentResolver().insert(
                             MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
                     if (uri == null) return false;
@@ -385,7 +385,46 @@ public class MainActivity extends Activity {
                     }
                 }
                 runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                "已保存到 Download/PocketForge/" + name, Toast.LENGTH_SHORT).show());
+                        "已保存到 Download/PocketForge-掌间造物/" + name, Toast.LENGTH_SHORT).show());
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+
+        /** Share a text export (generated phone HTML / recipe) via system chooser. */
+        @JavascriptInterface
+        public boolean shareTextFile(String token, String fileName, String mimeType, String content) {
+            if (!tokenOk(token)) return false;
+            try {
+                if (content == null || content.length() > 64_000_000) return false;
+                String name = sanitizeName(fileName,
+                        "pocket_forge_" + System.currentTimeMillis(),
+                        new String[]{"txt", "json", "html", "md"}, "html");
+                String mime = "text/html";
+                if (mimeType != null) {
+                    String m = mimeType.split(";")[0].trim().toLowerCase();
+                    if (m.equals("application/json") || m.equals("text/plain")
+                            || m.equals("text/markdown")) mime = m;
+                }
+                File dir = new File(getCacheDir(), "share");
+                if (!dir.exists()) dir.mkdirs();
+                File out = new File(dir, name);
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    fos.write(content.getBytes(StandardCharsets.UTF_8));
+                }
+                Uri uri = CameraFileProvider.uriForFile(MainActivity.this, out);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType(mime);
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, name);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent chooser = Intent.createChooser(send, "分享到");
+                chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> {
+                    try { startActivity(chooser); } catch (Exception ignored) {}
+                });
                 return true;
             } catch (Exception e) {
                 return false;

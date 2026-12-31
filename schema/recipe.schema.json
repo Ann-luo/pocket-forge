@@ -1,1 +1,348 @@
-{"$schema":"https://json-schema.org/draft/2020-12/schema","description":"唯一真相:只含创作选择。禁止出现 apiKey/secret/token/password 等密钥字段(校验器强制)。与私人数据备份严格分离。","properties":{"customApps":{"items":{"properties":{"kind":{"enum":["note","list","counter","link"]}},"required":["id","name","icon","kind","body"],"type":"object"},"type":"array"},"layout":{"items":{"properties":{"moduleId":{"type":"string"},"size":{"enum":["S","M","L","XL"]}},"required":["moduleId","size"],"type":"object"},"type":"array"},"modules":{"items":{"type":"string"},"type":"array","uniqueItems":true},"name":{"maxLength":40,"minLength":1,"type":"string"},"options":{"type":"object"},"schemaVersion":{"const":1},"theme":{"properties":{"accent":{"pattern":"^#[0-9a-fA-F]{6}$"},"bg":{"pattern":"^#[0-9a-fA-F]{6}$"},"muted":{"pattern":"^#[0-9a-fA-F]{6}$"},"onAccent":{"pattern":"^#[0-9a-fA-F]{6}$"},"radius":{"maximum":40,"minimum":0,"type":"number"},"surface":{"pattern":"^#[0-9a-fA-F]{6}$"},"text":{"pattern":"^#[0-9a-fA-F]{6}$"}},"required":["id","name","bg","surface","text","muted","accent","onAccent","radius"],"type":"object"}},"required":["schemaVersion","name","modules","theme","layout","options","customApps"],"title":"小手机配方 Recipe v1","type":"object"}
+{
+ "$schema": "https://json-schema.org/draft/2020-12/schema",
+ "description": "唯一真相:只含创作选择。禁止出现 apiKey/secret/token/password 等密钥字段(校验器强制)。与私人数据备份严格分离。",
+ "properties": {
+  "customApps": {
+   "items": {
+    "properties": {
+     "kind": {
+      "enum": [
+       "note",
+       "list",
+       "counter",
+       "link"
+      ]
+     }
+    },
+    "required": [
+     "id",
+     "name",
+     "icon",
+     "kind",
+     "body"
+    ],
+    "type": "object"
+   },
+   "type": "array"
+  },
+  "layout": {
+   "items": {
+    "properties": {
+     "moduleId": {
+      "type": "string"
+     },
+     "size": {
+      "enum": [
+       "S",
+       "M",
+       "L",
+       "XL"
+      ]
+     }
+    },
+    "required": [
+     "moduleId",
+     "size"
+    ],
+    "type": "object"
+   },
+   "type": "array"
+  },
+  "modules": {
+   "items": {
+    "type": "string"
+   },
+   "type": "array",
+   "uniqueItems": true
+  },
+  "name": {
+   "maxLength": 40,
+   "minLength": 1,
+   "type": "string"
+  },
+  "options": {
+   "type": "object"
+  },
+  "schemaVersion": {
+   "const": 1
+  },
+  "theme": {
+   "properties": {
+    "accent": {
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "bg": {
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "muted": {
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "onAccent": {
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "radius": {
+     "maximum": 40,
+     "minimum": 0,
+     "type": "number"
+    },
+    "surface": {
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "text": {
+     "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "tile": {
+     "type": "string"
+    },
+    "tileBorder": {
+     "type": "string"
+    },
+    "iconInk": {
+     "type": "string"
+    },
+    "heroInk": {
+     "type": "string"
+    },
+    "bubbleSelf": {
+     "type": "string"
+    },
+    "bubbleOther": {
+     "type": "string"
+    },
+    "headerBg": {
+     "type": "string"
+    },
+    "inputBg": {
+     "type": "string"
+    },
+    "dockBg": {
+     "type": "string"
+    },
+    "tileRadius": {
+     "type": "string"
+    },
+    "fontDisplay": {
+     "type": "string"
+    },
+    "decor": {
+     "type": "string"
+    },
+    "art": {
+     "type": "string"
+    },
+    "tagline": {
+     "type": "string"
+    }
+   },
+   "required": [
+    "id",
+    "name",
+    "bg",
+    "surface",
+    "text",
+    "muted",
+    "accent",
+    "onAccent",
+    "radius"
+   ],
+   "type": "object"
+  },
+  "layoutTemplate": {
+   "type": "string"
+  },
+  "creationMode": {
+   "enum": [
+    "quick",
+    "free",
+    "blank"
+   ]
+  },
+  "design": {
+   "type": "object",
+   "description": "独立设计维度:palette/typography/iconography/wallpaper/card/bubble/navigation/lockscreen/decor/motion/spacing/iconOverrides"
+  },
+  "assets": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "name",
+     "kind",
+     "dataUrl"
+    ],
+    "properties": {
+     "kind": {
+      "enum": [
+       "image",
+       "font"
+      ]
+     }
+    }
+   }
+  },
+  "components": {
+   "type": "array",
+   "items": {
+    "type": "object",
+    "required": [
+     "id",
+     "componentId",
+     "size"
+    ]
+   }
+  },
+  "desktop": {
+   "type": "object",
+   "properties": {
+    "perPage": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 60
+    },
+    "rows": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 10
+    },
+    "cols": {
+     "type": "integer",
+     "minimum": 1,
+     "maximum": 8
+    },
+    "iconSize": {
+     "type": "integer",
+     "minimum": 36,
+     "maximum": 96
+    },
+    "gap": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 40
+    },
+    "padding": {
+     "type": "integer",
+     "minimum": 0,
+     "maximum": 48
+    },
+    "mode": {
+     "enum": [
+      "scroll",
+      "swipe",
+      "category"
+     ]
+    },
+    "density": {
+     "enum": [
+      "comfy",
+      "compact",
+      "standard",
+      "roomy",
+      "custom"
+     ]
+    },
+    "internalDensity": {
+     "enum": [
+      "compact",
+      "standard",
+      "roomy"
+     ]
+    },
+    "pages": {
+     "type": "array",
+     "items": {
+      "type": "object",
+      "properties": {
+       "id": {
+        "type": "string",
+        "minLength": 1
+       },
+       "name": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 80
+       },
+       "moduleIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "uniqueItems": true
+       },
+       "componentIds": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        },
+        "uniqueItems": true
+       },
+       "grid": {
+        "type": "object",
+        "properties": {
+         "perPage": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 60
+         },
+         "rows": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 10
+         },
+         "cols": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8
+         },
+         "iconSize": {
+          "type": "integer",
+          "minimum": 36,
+          "maximum": 96
+         },
+         "gap": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 40
+         },
+         "padding": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 48
+         }
+        }
+       }
+      },
+      "required": [
+       "id",
+       "name",
+       "moduleIds"
+      ]
+     }
+    }
+   },
+   "required": [
+    "perPage",
+    "rows",
+    "cols",
+    "iconSize",
+    "gap",
+    "padding",
+    "mode",
+    "density",
+    "internalDensity",
+    "pages"
+   ]
+  }
+ },
+ "required": [
+  "schemaVersion",
+  "name",
+  "modules",
+  "theme",
+  "layout",
+  "options",
+  "customApps"
+ ],
+ "title": "小手机配方 Recipe v1(阶段2元模板扩展,全部可选向后兼容)",
+ "type": "object"
+}

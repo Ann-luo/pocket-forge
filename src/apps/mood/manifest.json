@@ -1,0 +1,7 @@
+{
+  "id":"mood","name":"心情手记","iconName":"heart","version":"1.0.0",
+  "description":"按话题记录心情和一句话日记","help":"选心情，写一句话，保存到当前话题。可在设置中调整展示条数。",
+  "scope":"topic","dataVersion":1,"requires":["identity-engine"],
+  "features":[{"id":"mood-note","name":"心情手记 · 随笔","desc":"记录心情时可附一句话","defaultOn":true,"cost":"free"}],
+  "settings":[{"id":"mood-count","label":"最近展示条数","type":"number","default":7,"min":1,"max":60}]
+}

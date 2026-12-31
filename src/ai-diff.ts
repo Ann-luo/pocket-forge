@@ -1,6 +1,7 @@
 import type { Recipe, RecipeDiffOp } from './types';
 import { byId } from './registry';
 import { validateRecipe, hasError } from './validate';
+import { layoutById, componentById, defaultDesign } from './meta';
 // AI 辅助创造硬规则:AI 只能提议受约束的配方 Diff(白名单操作),
 // 经校验后由用户预览确认;禁止注入任意代码/绕过费用与安全底线。
 export function applyRecipeDiff(base: Recipe, ops: RecipeDiffOp[]): { recipe: Recipe; notes: string[] } {
@@ -20,6 +21,25 @@ export function applyRecipeDiff(base: Recipe, ops: RecipeDiffOp[]): { recipe: Re
       case 'setTheme': Object.assign(r.theme, op.patch); break;
       case 'setName': r.name = String(op.name).slice(0, 40); break;
       case 'setOption': r.options[op.key] = op.value; break;
+      case 'setLayoutTemplate': {
+        if (!layoutById(op.layoutId)) { notes.push(`拒绝:未知布局模板 ${op.layoutId}`); break; }
+        r.layoutTemplate = op.layoutId; break; }
+      case 'setDesign': {
+        const dims = ['palette','typography','iconography','wallpaper','card','bubble',
+          'navigation','lockscreen','decor','motion','spacing'];
+        if (!dims.includes(op.dimension)) { notes.push(`拒绝:未知设计维度 ${op.dimension}`); break; }
+        if (JSON.stringify(op.patch).match(/<script|javascript:|url\(\s*['"]?https?:/i)) {
+          notes.push('拒绝:设计补丁含代码或外链'); break; }
+        r.design = r.design || defaultDesign();
+        Object.assign((r.design as unknown as Record<string,object>)[op.dimension], op.patch);
+        break; }
+      case 'addComponent': {
+        if (!componentById(op.componentId)) { notes.push(`拒绝:未知组件 ${op.componentId}`); break; }
+        r.components = r.components || [];
+        r.components.push({ id: 'cmp' + (r.components.length + 1),
+          componentId: op.componentId, size: 'M', text: String(op.text || '').slice(0, 80) });
+        break; }
+      case 'setCreationMode': r.creationMode = op.mode; break;
       default: notes.push(`拒绝:未知操作 ${(op as {op:string}).op}`);
     }
   }

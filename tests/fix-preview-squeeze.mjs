@@ -1,0 +1,34 @@
+// 回归:预览挤压竖排/时钟插画重叠 + 390x844 等比例 + 导出页分组
+import { packRecipe } from '../dist/core/pack.js';
+import { presetRecipe } from '../dist/core/meta.js';
+import { unwrapRecipe } from '../dist/core/compat.js';
+import { readFileSync } from 'node:fs';
+let pass=0,fail=0; const ok=(n,c)=>{c?pass++:fail++;console.log(c?'PASS':'FAIL',n);};
+const r=presetRecipe('cherry'); r.name='我的小手机';
+r.modules=['core-platform','identity-engine','chat-core','clock','calculator','memo','memory-engine','todo'];
+const h=packRecipe(r);
+ok('#home 纵向 flex 不横排挤压', h.includes('#home{height:calc(100dvh - 14px);display:flex;flex-direction:column;overflow:hidden'));
+ok('无孤儿 flex-direction 声明', !h.includes('display:none}flex-direction'));
+ok('状态栏文字不竖排', h.includes('.status span{white-space:nowrap'));
+ok('页名不竖排', h.includes('.desk-page-name{white-space:nowrap'));
+ok('时钟插画格不挤压', h.includes('.hero-clock,.hero-art{min-width:0;overflow:hidden}'));
+ok('桌面一屏分页保留', h.includes('desk-pages mode-swipe') && h.includes('scroll-snap-type:x mandatory'));
+const gen=readFileSync(new URL('../dist/generator.html',import.meta.url),'utf8')
+  .replace(/\\+u([0-9a-fA-F]{4})/g,(_,x)=>String.fromCharCode(parseInt(x,16))).replace(/\\x([0-9a-fA-F]{2})/g,(_,x)=>String.fromCharCode(parseInt(x,16)));
+ok('预览成品固定390x844渲染', gen.includes('width:390px;height:844px'));
+ok('预览整体缩放进框', gen.includes('clientWidth/390') && gen.includes('transform-origin:top left'));
+ok('手机框等比例', gen.includes('aspect-ratio:390/844'));
+ok('导出页分组带说明', ['① 成品小手机','② 以后还能改 · 成品再编辑','③ 其他'].every(t=>gen.includes(t)));
+ok('工坊包降高级兼容折叠', gen.includes('高级兼容 · 与独立项目小手机（p-ent-phone）互通'));
+ok('成品HTML内嵌配方可再编辑', (()=>{const m=h.match(/<script type="application\/json" id="pf-recipe">([\s\S]*?)<\/script>/);
+  return !!m && unwrapRecipe(JSON.parse(m[1])).name==='我的小手机';})());
+ok('导入入口收HTML成品', gen.includes('导入自己的 HTML 成品'));
+ok('导出说明不含Key', gen.includes('不含 API Key 和私人数据'));
+ok('说明书默认折叠不堆', gen.includes('details class=\"fold\"><summary>') );
+ok('记忆双向自家格式', h.includes("type:'pent-memory'") && h.includes('mem-export') && h.includes('mem-import'));
+ok('记忆导入校验合并去重', h.includes('记忆包校验和不匹配,已整份拒绝') && h.includes('跳过重复/无效'));
+ok('导出不含Key配置', h.includes("k!=='gen_ai_cfg'"));
+ok('未装功能明说保留不丢', h.includes('没装「') && h.includes('已保留不丢弃'));
+ok('成品内部互通入口说明', h.includes('成品小手机内部的数据互通入口'));
+ok('生成器成品区分说明书', gen.includes('三个名称分别指什么？'));
+console.log(`\n${pass}/${pass+fail} PASS`); process.exit(fail?1:0);

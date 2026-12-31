@@ -32,8 +32,9 @@ public class CameraFileProvider extends ContentProvider {
                 .scheme("content")
                 .authority(ctx.getPackageName() + ".fileprovider")
                 .appendPath(file.getParentFile() != null
-                        && "update".equals(file.getParentFile().getName())
-                        ? "update" : "camera")
+                        && ("update".equals(file.getParentFile().getName())
+                            || "share".equals(file.getParentFile().getName()))
+                        ? file.getParentFile().getName() : "camera")
                 .appendPath(file.getName())
                 .build();
     }
@@ -42,7 +43,14 @@ public class CameraFileProvider extends ContentProvider {
         // Only a plain file name is accepted; no path traversal.
         String name = uri.getLastPathSegment();
         if (name == null || name.contains("/") || name.contains("..")) return null;
-        // Update APKs live in cache/update/, camera shots in cache/camera/.
+        // Update APKs live in cache/update/, shares in cache/share/,
+        // camera shots in cache/camera/.
+        String seg = uri.getPathSegments().size() > 1 ? uri.getPathSegments().get(0) : "";
+        if ("share".equals(seg)) {
+            File dir = new File(getContext().getCacheDir(), "share");
+            if (!dir.exists()) dir.mkdirs();
+            return new File(dir, name);
+        }
         if (name.toLowerCase().endsWith(".apk")) {
             File dir = new File(getContext().getCacheDir(), "update");
             if (!dir.exists()) dir.mkdirs();

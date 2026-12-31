@@ -1,0 +1,204 @@
+{
+  "kind": "pocketforge-recipe",
+  "version": 1,
+  "checksum": "29f876d9-d78079e5-2477",
+  "recipe": {
+    "schemaVersion": 1,
+    "name": "分页验收样例",
+    "modules": [
+      "core-platform",
+      "identity-engine",
+      "ai-engine",
+      "chat-core",
+      "clock",
+      "calculator",
+      "memo",
+      "memory-engine",
+      "todo"
+    ],
+    "theme": {
+      "id": "cherry",
+      "name": "樱桃汽水",
+      "tagline": "复古甜品 · 红格纹奶油",
+      "bg": "#fff3e6",
+      "surface": "#fffaf2",
+      "text": "#6b3230",
+      "muted": "#8a554f",
+      "accent": "#d63a3a",
+      "onAccent": "#ffffff",
+      "radius": 20,
+      "tile": "#fde8d8",
+      "tileBorder": "rgba(214,58,58,.25)",
+      "iconInk": "#c93a3a",
+      "heroInk": "#c92f2f",
+      "bubbleSelf": "#fbd9d2",
+      "bubbleOther": "#fffaf2",
+      "headerBg": "rgba(255,246,236,.92)",
+      "inputBg": "#fde8d8",
+      "dockBg": "rgba(255,235,225,.78)",
+      "tileRadius": "50%",
+      "decor": "cherry",
+      "art": "cherry-soda-art",
+      "fontDisplay": "\"PingFang SC\",\"Microsoft YaHei\",system-ui,sans-serif"
+    },
+    "layout": [
+      {
+        "moduleId": "chat-core",
+        "size": "S"
+      },
+      {
+        "moduleId": "memory-engine",
+        "size": "S"
+      },
+      {
+        "moduleId": "todo",
+        "size": "S"
+      },
+      {
+        "moduleId": "clock",
+        "size": "S"
+      },
+      {
+        "moduleId": "calculator",
+        "size": "S"
+      },
+      {
+        "moduleId": "memo",
+        "size": "S"
+      }
+    ],
+    "options": {},
+    "customApps": [
+      {
+        "id": "cmybl4p22",
+        "name": "示例计数",
+        "icon": "⭐",
+        "kind": "counter",
+        "body": ""
+      }
+    ],
+    "layoutTemplate": "blocks",
+    "design": {
+      "palette": {
+        "bg": "#fff3e6",
+        "surface": "#fffaf2",
+        "text": "#6b3230",
+        "muted": "#8a554f",
+        "accent": "#d63a3a",
+        "onAccent": "#ffffff",
+        "tile": "#fde8d8",
+        "iconInk": "#c93a3a",
+        "heroInk": "#c92f2f",
+        "bubbleSelf": "#fbd9d2",
+        "bubbleOther": "#fffaf2"
+      },
+      "typography": {
+        "family": "system",
+        "display": "theme",
+        "scale": 1
+      },
+      "iconography": {
+        "shape": "circle",
+        "style": "line",
+        "size": 60
+      },
+      "wallpaper": {
+        "kind": "theme",
+        "value": "cherry-soda-art"
+      },
+      "card": {
+        "radius": 20,
+        "shadow": "soft",
+        "border": "hairline"
+      },
+      "bubble": {
+        "radius": 18,
+        "tail": "soft"
+      },
+      "navigation": {
+        "style": "dock",
+        "labels": true
+      },
+      "lockscreen": {
+        "enabled": false,
+        "style": "minimal"
+      },
+      "decor": {
+        "kind": "cherry",
+        "intensity": 1
+      },
+      "motion": {
+        "level": "gentle"
+      },
+      "spacing": {
+        "density": "regular",
+        "gap": 14,
+        "padding": 16
+      },
+      "iconOverrides": {}
+    },
+    "assets": [],
+    "components": [
+      {
+        "id": "wmybl4osl",
+        "componentId": "widget-text",
+        "size": "M",
+        "text": "分页组件样例"
+      }
+    ],
+    "creationMode": "quick",
+    "features": [
+      "chat-emoji",
+      "chat-quote",
+      "chat-voice"
+    ],
+    "hiddenSettings": [],
+    "iconStyles": {},
+    "desktop": {
+      "perPage": 6,
+      "rows": 2,
+      "cols": 3,
+      "iconSize": 58,
+      "gap": 11,
+      "padding": 16,
+      "mode": "swipe",
+      "density": "custom",
+      "internalDensity": "standard",
+      "pages": [
+        {
+          "id": "pmybl4pdn",
+          "name": "工具",
+          "moduleIds": [],
+          "componentIds": [
+            "wmybl4osl"
+          ],
+          "grid": {
+            "perPage": 6,
+            "rows": 3,
+            "cols": 2,
+            "iconSize": 46,
+            "gap": 7,
+            "padding": 9
+          }
+        },
+        {
+          "id": "pmybl4p6f",
+          "name": "常用",
+          "moduleIds": [
+            "chat-core",
+            "custom-cmybl4p22",
+            "settings",
+            "calculator"
+          ],
+          "componentIds": []
+        },
+        {
+          "id": "pmybl4pqj",
+          "name": "空白页",
+          "moduleIds": [],
+          "componentIds": []
+        }
+      ]
+    }
+  }
+}

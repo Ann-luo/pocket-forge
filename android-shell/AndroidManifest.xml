@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.annluo.pocketforge"
-    android:versionCode="1"
-    android:versionName="0.1.0-stage0">
+    android:versionCode="21"
+    android:versionName="0.7.6">
 
     <!-- Explicit SDK levels are required: without them Android treats the
          app as a legacy (targetSdk < 4) app and silently grants implied
