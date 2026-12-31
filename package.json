@@ -1,0 +1,19 @@
+{
+  "name": "pocket-forge",
+  "version": "0.1.0-stage0",
+  "private": true,
+  "type": "module",
+  "description": "掌间造物 PocketForge：免费、非商业、可视化的创造工具（阶段0概念机 / 原型机，CC BY-NC 4.0）",
+  "license": "CC-BY-NC-4.0",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "test": "node tools/build.mjs && node tests/run.mjs"
+  },
+  "dependencies": {
+    "vue": "^3.5.13"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "typescript": "^5.7.2"
+  }
+}
