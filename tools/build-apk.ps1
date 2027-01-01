@@ -1,4 +1,4 @@
-# 掌间造物 PocketForge · 阶段0 APK 打包（Windows / PowerShell，无 Gradle）
+# 掌间造物 PocketForge · 正式渠道 APK 打包（Windows / PowerShell，无 Gradle）
 # 用法：设置 POCKETFORGE_SIGN_CONFIG 指向含 plus.distribute.google 的 manifest.json，再运行
 #   pwsh tools/build-apk.ps1
 # 也可直接传 -SignConfig <manifest.json>；SDK 默认取 ANDROID_HOME。
@@ -13,7 +13,9 @@ $BuildDir    = Join-Path $ProjectRoot "build"
 $OutDir      = Join-Path $ProjectRoot "dist\release"
 $HtmlSource  = Join-Path $ProjectRoot "dist\generator.html"
 $ExpectedCertSha256 = "2F46BE86C7FC30EFAFD7F4ECAFF1F8DC2F0146BD0C1DABC8A608E0A3670BB25D"
-$ExpectedPerms = @("android.permission.INTERNET", "android.permission.POST_NOTIFICATIONS", "android.permission.RECORD_AUDIO", "android.permission.REQUEST_INSTALL_PACKAGES")
+$ReleaseManifest = Join-Path $AndroidDir "AndroidManifest.release.xml"
+$ExpectedPackage = "com.annluo.pocketforge"
+$ExpectedPerms = @("android.permission.INTERNET", "android.permission.RECORD_AUDIO")
 
 # ---------- 工具链 ----------
 $btDir = Get-ChildItem (Join-Path $Sdk "build-tools") -Directory | Sort-Object { [version]$_.Name } -Descending | Select-Object -First 1
@@ -34,7 +36,7 @@ if ($LASTEXITCODE -ne 0 -or -not (Test-Path -LiteralPath $HtmlSource)) { throw "
 $truthHash = (Get-FileHash -LiteralPath $HtmlSource -Algorithm SHA256).Hash
 
 # ---------- 版本 / 包名 ----------
-$manifestText = Get-Content -LiteralPath (Join-Path $AndroidDir "AndroidManifest.xml") -Raw -Encoding UTF8
+$manifestText = Get-Content -LiteralPath $ReleaseManifest -Raw -Encoding UTF8
 function Get-ManifestAttr([string]$Text, [string]$Name) {
     $m = [regex]::Match($Text, ('android:' + $Name + '\s*=\s*"([^"]+)"'))
     if (-not $m.Success) { throw "Manifest missing android:$Name" }
@@ -46,6 +48,9 @@ $versionName = Get-ManifestAttr $manifestText "versionName"
 $minSdk = [int](Get-ManifestAttr $manifestText "minSdkVersion")
 $targetSdk = [int](Get-ManifestAttr $manifestText "targetSdkVersion")
 if (-not $packageName -or $versionCode -lt 1 -or -not $versionName) { throw "Manifest version info incomplete" }
+if ($packageName -ne $ExpectedPackage) { throw "Release manifest package mismatch: $packageName" }
+$packageJson = Get-Content -LiteralPath (Join-Path $ProjectRoot "package.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+if ([string]$packageJson.version -ne $versionName) { throw "package.json version $($packageJson.version) != release manifest $versionName" }
 
 # ---------- 签名证书配置（只读，不打印密码） ----------
 if (-not $SignConfig -or -not (Test-Path -LiteralPath $SignConfig)) { throw "Set POCKETFORGE_SIGN_CONFIG or -SignConfig to a manifest.json with plus.distribute.google" }
@@ -76,12 +81,12 @@ Expand-Archive -LiteralPath $resZip -DestinationPath $resFlatDir -Force
 $flats = @(Get-ChildItem -LiteralPath $resFlatDir -Recurse -File | ForEach-Object { $_.FullName })
 if ($flats.Count -eq 0) { throw "no resources compiled" }
 $unsigned = Join-Path $BuildDir "unsigned.apk"
-& $aapt2 link -o $unsigned -I $AndroidJar --manifest (Join-Path $AndroidDir "AndroidManifest.xml") --java $genDir --min-sdk-version $minSdk --target-sdk-version $targetSdk --version-code $versionCode --version-name $versionName @flats
+& $aapt2 link -o $unsigned -I $AndroidJar --manifest $ReleaseManifest --java $genDir --min-sdk-version $minSdk --target-sdk-version $targetSdk --version-code $versionCode --version-name $versionName @flats
 if ($LASTEXITCODE -ne 0) { throw "aapt2 link failed" }
 $javaSources = @(Get-ChildItem -LiteralPath (Join-Path $AndroidDir "src") -Recurse -File -Filter *.java | ForEach-Object { $_.FullName })
 $javaSources += @(Get-ChildItem -LiteralPath $genDir -Recurse -File -Filter *.java | ForEach-Object { $_.FullName })
 $javac = Join-Path $jdkHome "bin\javac.exe"
-& $javac --release 17 -encoding UTF-8 -nowarn -classpath $AndroidJar -d $classesDir @javaSources
+& $javac --release 8 -encoding UTF-8 -nowarn -classpath $AndroidJar -d $classesDir @javaSources
 if ($LASTEXITCODE -ne 0) { throw "javac failed" }
 $classFiles = @(Get-ChildItem -LiteralPath $classesDir -Recurse -File -Filter *.class | ForEach-Object { $_.FullName })
 if ($classFiles.Count -eq 0) { throw "javac produced no classes" }
@@ -159,7 +164,7 @@ $checkDir = Join-Path $BuildDir "apk-check"
 $dexDump = @(& (Join-Path $bt "dexdump.exe") (Join-Path $checkDir "classes.dex"))
 if ($LASTEXITCODE -ne 0) { throw "dexdump failed" }
 $dexText = ($dexDump | Out-String)
-foreach ($needle in @('Lcom/annluo/pocketforge/MainActivity;','Lcom/annluo/pocketforge/CameraFileProvider;','Lcom/annluo/pocketforge/MainActivity$NativeBridge;')) { if ($dexText -notmatch [regex]::Escape($needle)) { throw "dex missing $needle" } }
+foreach ($needle in @('Lcom/annluo/pentgenerator/test/MainActivity;','Lcom/annluo/pentgenerator/test/CameraFileProvider;','Lcom/annluo/pentgenerator/test/MainActivity$NativeBridge;')) { if ($dexText -notmatch [regex]::Escape($needle)) { throw "dex missing $needle" } }
 $apkSha256 = (Get-FileHash -LiteralPath $outApk -Algorithm SHA256).Hash.ToLowerInvariant()
 $apkSize = (Get-Item -LiteralPath $outApk).Length
 $sumName = "pocket-forge-v$versionName-release.apk.sha256"

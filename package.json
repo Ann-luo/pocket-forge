@@ -12,12 +12,13 @@
   "name": "pocket-forge",
   "private": true,
   "scripts": {
-    "apk:test": "bash tools/build-test-apk.sh",
+    "apk:test": "PF_BUILD_CHANNEL=test bash tools/build-test-apk.sh",
+    "apk:release": "bash tools/build-release-apk.sh",
     "build": "node tools/build.mjs",
     "test": "node tools/build.mjs && node tools/test.mjs",
     "check": "node tools/extensions.mjs && tsc --noEmit",
     "new:app": "node tools/new-app.mjs"
   },
-  "version": "0.7.6",
+  "version": "0.8.2",
   "type": "module"
 }

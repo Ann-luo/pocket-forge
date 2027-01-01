@@ -31,7 +31,7 @@ export function defaultDesign(): DesignRecipe {
     card: { radius: -1, shadow: 'soft', border: 'hairline' }, // radius -1 = 跟随主题
     bubble: { radius: 18, tail: 'soft' },
     navigation: { style: 'dock', labels: true },
-    lockscreen: { enabled: false, style: 'minimal' },
+    lockscreen: { enabled: false, style: 'art' },
     decor: { kind: 'theme', intensity: 1 },
     motion: { level: 'gentle' },
     spacing: { density: 'regular', gap: 14, padding: 16 },

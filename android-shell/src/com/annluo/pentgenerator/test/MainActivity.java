@@ -1,0 +1,468 @@
+package com.annluo.pentgenerator.test;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ContentValues;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Environment;
+import android.provider.MediaStore;
+import android.webkit.JavascriptInterface;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.Toast;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.OutputStream;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import java.nio.charset.StandardCharsets;
+
+public class MainActivity extends Activity {
+    private WebView webView;
+    private ValueCallback<Uri[]> fileCallback;
+    private Uri captureUri;
+    private File captureFile;
+    private static final int FILE_REQ = 1001;
+    private static final int CAMERA_REQ = 1002;
+    private static final int AUDIO_PERM_REQ = 1004;
+    // Per-process bridge token, injected only into the main frame
+    // (file:///android_asset). Cross-origin iframes (video/map embeds)
+    // can see the PentNative object but cannot read the token from the
+    // parent frame, so they cannot call save/share methods.
+    private final String bridgeToken = UUID.randomUUID().toString();
+    private boolean tokenOk(String t) { return bridgeToken.equals(t); }
+    private PermissionRequest pendingAudioRequest;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        webView = new WebView(this);
+        setContentView(webView);
+
+        WebSettings s = webView.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        s.setDatabaseEnabled(true);
+        s.setAllowFileAccess(true);
+        s.setAllowContentAccess(true);
+        // Local pages must not read other local files or reach across origins.
+        s.setAllowFileAccessFromFileURLs(false);
+        s.setAllowUniversalAccessFromFileURLs(false);
+        s.setMediaPlaybackRequiresUserGesture(false);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
+        s.setSafeBrowsingEnabled(true);
+        s.setLoadWithOverviewMode(true);
+        s.setUseWideViewPort(true);
+        s.setSupportZoom(false);
+
+        webView.addJavascriptInterface(new NativeBridge(), "PentNative");
+
+        webView.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                if (url != null && url.startsWith("file:///android_asset/")) {
+                    view.evaluateJavascript(
+                            "window.__pentBridgeToken='" + bridgeToken + "'", null);
+                }
+            }
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                Uri uri = request.getUrl();
+                String url = uri.toString();
+                String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+                if (request.isForMainFrame()) {
+                    // Main frame only ever shows the bundled app.
+                    if (url.startsWith("file:///android_asset/")) return false;
+                    if (("http".equals(scheme) || "https".equals(scheme))
+                            && request.hasGesture()) {
+                        try {
+                            startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                        } catch (Exception ignored) {}
+                    }
+                    return true; // block data:/javascript:/intent:/file: escapes etc.
+                }
+                // Subframes: web embeds (video/map players) only.
+                if ("https".equals(scheme) || "http".equals(scheme)
+                        || "about".equals(scheme) || "blob".equals(scheme)
+                        || "data".equals(scheme)) {
+                    return false;
+                }
+                return true;
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (fileCallback != null) fileCallback.onReceiveValue(null);
+                fileCallback = callback;
+                // <input capture> is the camera entry: go straight to the
+                // system camera. Plain file inputs (album import etc.)
+                // keep using the system picker. The two entries stay apart.
+                if (params.isCaptureEnabled()) {
+                    // No CAMERA permission declared: ACTION_IMAGE_CAPTURE
+                    // delegates to the system camera app, which holds its
+                    // own permission. (No in-page video capture exists.)
+                    return launchCamera();
+                }
+                try {
+                    // Internal trigger (file picker), not user backgrounding:
+                    // tell the web layer not to lock on the way out/back.
+                    view.evaluateJavascript(
+                            "window.pentLockGuard&&pentLockGuard.begin('file')", null);
+                    startActivityForResult(params.createIntent(), FILE_REQ);
+                } catch (Exception e) {
+                    fileCallback = null;
+                    return false;
+                }
+                return true;
+            }
+
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                runOnUiThread(() -> {
+                    // Only the bundled app frame may use the mic. Embedded
+                    // web content (iframes) is always denied, as is video
+                    // capture (the app has no in-page camera).
+                    Uri origin = request.getOrigin();
+                    String o = origin == null ? "" : origin.toString();
+                    if (!o.startsWith("file:///android_asset")) {
+                        request.deny();
+                        return;
+                    }
+                    boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                            == PackageManager.PERMISSION_GRANTED;
+                    List<String> grant = new ArrayList<>();
+                    boolean wantAudio = false;
+                    for (String r : request.getResources()) {
+                        if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
+                            wantAudio = true;
+                            if (mic) grant.add(r);
+                        }
+                    }
+                    if (wantAudio && !mic) {
+                        // Voice input tapped: ask once at runtime, then
+                        // answer the pending WebView request either way.
+                        pendingAudioRequest = request;
+                        requestPermissions(
+                                new String[]{Manifest.permission.RECORD_AUDIO},
+                                AUDIO_PERM_REQ);
+                        return;
+                    }
+                    if (grant.isEmpty()) request.deny();
+                    else request.grant(grant.toArray(new String[0]));
+                });
+            }
+        });
+
+        // Predictive back gesture (Android 13+): route it through the
+        // same handler as the back key so behaviour stays identical.
+        if (Build.VERSION.SDK_INT >= 33) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    android.window.OnBackInvokedDispatcher.PRIORITY_DEFAULT,
+                    this::handleBack);
+        }
+
+        if (savedInstanceState != null) {
+            webView.restoreState(savedInstanceState);
+        } else {
+            webView.loadUrl("file:///android_asset/www/index.html");
+        }
+    }
+
+    /** System camera writing into app-private cache, NOT the gallery.
+     *  The web layer copies the shot into the in-app album. */
+    private boolean launchCamera() {
+        try {
+            captureFile = new File(CameraFileProvider.cameraDir(this),
+                    "capture_" + System.currentTimeMillis() + ".jpg");
+            captureUri = CameraFileProvider.uriForFile(this, captureFile);
+            Intent intent = new Intent(MediaStore.ACTION_IMAGE_CAPTURE);
+            intent.putExtra(MediaStore.EXTRA_OUTPUT, captureUri);
+            intent.addFlags(Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            if (webView != null) webView.evaluateJavascript(
+                    "window.pentLockGuard&&pentLockGuard.begin('camera')", null);
+            startActivityForResult(intent, CAMERA_REQ);
+            return true;
+        } catch (Exception e) {
+            if (fileCallback != null) {
+                fileCallback.onReceiveValue(null);
+                fileCallback = null;
+            }
+            return false;
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions,
+                                           int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == AUDIO_PERM_REQ && pendingAudioRequest != null) {
+            PermissionRequest req = pendingAudioRequest;
+            pendingAudioRequest = null;
+            if (grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                req.grant(new String[]{PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            } else {
+                Toast.makeText(this, "没有录音权限，语音输入不可用", Toast.LENGTH_SHORT).show();
+                req.deny();
+            }
+            return;
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if ((requestCode == FILE_REQ || requestCode == CAMERA_REQ) && webView != null) {
+            webView.evaluateJavascript(
+                    "window.pentLockGuard&&pentLockGuard.returned()", null);
+        }
+        if (requestCode == CAMERA_REQ && fileCallback != null) {
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && captureUri != null
+                    && captureFile != null && captureFile.length() > 0) {
+                result = new Uri[]{captureUri};
+            }
+            fileCallback.onReceiveValue(result);
+            fileCallback = null;
+            return;
+        }
+        if (requestCode == FILE_REQ && fileCallback != null) {
+            Uri[] result = null;
+            if (resultCode == RESULT_OK && data != null) {
+                if (data.getClipData() != null) {
+                    int n = data.getClipData().getItemCount();
+                    result = new Uri[n];
+                    for (int i = 0; i < n; i++) result[i] = data.getClipData().getItemAt(i).getUri();
+                } else if (data.getData() != null) {
+                    result = new Uri[]{data.getData()};
+                }
+            }
+            fileCallback.onReceiveValue(result);
+            fileCallback = null;
+        }
+    }
+
+    /**
+     * JS bridge for user-initiated export only. Nothing is written to the
+     * system gallery / Downloads unless the user taps download/export.
+     */
+    /** Strip path separators / traversal / control chars, cap length,
+     *  force a whitelisted extension. */
+    private static String sanitizeName(String fileName, String fallbackBase,
+                                       String[] allowedExt, String defaultExt) {
+        String name = fileName == null ? "" : fileName;
+        name = name.replaceAll("[\\\\/:*?\"<>|\u0000-\u001f\u007f]", "_");
+        name = name.replaceAll("^\\.+", "").replaceAll("\\.+$", "").trim();
+        if (name.isEmpty() || name.replace(".", "").isEmpty()) name = fallbackBase;
+        String ext = defaultExt;
+        int dot = name.lastIndexOf('.');
+        if (dot > 0) {
+            String e = name.substring(dot + 1).toLowerCase();
+            for (String a : allowedExt) if (a.equals(e)) ext = e;
+            name = name.substring(0, dot);
+        }
+        name = name.replaceAll("^\\.+", "").trim();
+        if (name.isEmpty()) name = fallbackBase;
+        if (name.length() > 80) name = name.substring(0, 80);
+        return name + "." + ext;
+    }
+
+    public class NativeBridge {
+        @JavascriptInterface
+        public boolean isTestBuild(String token) {
+            // Invalid token must never appear to be a formal build.
+            return !tokenOk(token) || getPackageName().endsWith(".test");
+        }
+
+        @JavascriptInterface
+        public boolean checkForUpdate(String token, String id) {
+            if (!tokenOk(token) || id == null || !id.matches("[a-zA-Z0-9]{1,60}")) return false;
+            new Thread(() -> {
+                String data = "", error = "";
+                java.net.HttpURLConnection conn = null;
+                try {
+                    conn = (java.net.HttpURLConnection) new java.net.URL("https://api.github.com/repos/Ann-luo/pocket-forge/releases/latest").openConnection();
+                    conn.setInstanceFollowRedirects(false);
+                    conn.setConnectTimeout(7000); conn.setReadTimeout(7000);
+                    conn.setRequestProperty("Accept", "application/vnd.github+json");
+                    conn.setRequestProperty("User-Agent", "PocketForge-update");
+                    int code = conn.getResponseCode();
+                    if (code != 200) throw new java.io.IOException("GitHub HTTP " + code);
+                    try (java.io.InputStream in = conn.getInputStream(); java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream()) {
+                        byte[] block = new byte[8192]; int n;
+                        while ((n = in.read(block)) != -1) { if (buf.size() + n > 2_000_000) throw new java.io.IOException("Response too large"); buf.write(block,0,n); }
+                        data = new String(buf.toByteArray(), StandardCharsets.UTF_8);
+                    }
+                } catch (Exception e) { error = "无法读取 GitHub 发布信息"; }
+                finally { if (conn != null) conn.disconnect(); }
+                final String js = "window.pfUpdateCallback&&window.pfUpdateCallback(" + org.json.JSONObject.quote(id) + "," + org.json.JSONObject.quote(data) + "," + org.json.JSONObject.quote(error) + ")";
+                runOnUiThread(() -> { if (!isFinishing()) webView.evaluateJavascript(js,null); });
+            }).start();
+            return true;
+        }
+
+        @JavascriptInterface
+        public boolean saveAlbumImage(String token, String fileName, String dataUrl) {
+            if (!tokenOk(token) || dataUrl == null || dataUrl.length() > 20_000_000) return false;
+            Uri uri = null;
+            try {
+                int comma = dataUrl.indexOf(',');
+                if (comma < 0) return false;
+                String header = dataUrl.substring(0,comma);
+                String mime; String ext;
+                switch (header) {
+                    case "data:image/jpeg;base64": mime="image/jpeg";ext="jpg";break;
+                    case "data:image/png;base64": mime="image/png";ext="png";break;
+                    case "data:image/webp;base64": mime="image/webp";ext="webp";break;
+                    case "data:image/gif;base64": mime="image/gif";ext="gif";break;
+                    default: return false;
+                }
+                byte[] bytes = android.util.Base64.decode(dataUrl.substring(comma+1),android.util.Base64.DEFAULT);
+                android.graphics.BitmapFactory.Options opts = new android.graphics.BitmapFactory.Options();opts.inJustDecodeBounds=true;
+                android.graphics.BitmapFactory.decodeByteArray(bytes,0,bytes.length,opts);
+                if (opts.outWidth<=0 || opts.outHeight<=0 || !mime.equals(opts.outMimeType)) return false;
+                String name = sanitizeName(fileName,"pf_photo_"+System.currentTimeMillis(),new String[]{ext},ext);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues v = new ContentValues();
+                    v.put(MediaStore.Images.Media.DISPLAY_NAME,name);v.put(MediaStore.Images.Media.MIME_TYPE,mime);
+                    v.put(MediaStore.Images.Media.RELATIVE_PATH,Environment.DIRECTORY_PICTURES+"/PocketForge");
+                    v.put(MediaStore.Images.Media.IS_PENDING,1);
+                    uri=getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI,v);
+                    if (uri==null) return false;
+                    try(OutputStream out=getContentResolver().openOutputStream(uri)){if(out==null)throw new java.io.IOException();out.write(bytes);}
+                    v.clear();v.put(MediaStore.Images.Media.IS_PENDING,0); getContentResolver().update(uri,v,null,null);
+                } else {
+                    File dir=getExternalFilesDir(Environment.DIRECTORY_PICTURES);if(dir==null)return false;
+                    if(!dir.exists())dir.mkdirs();
+                    try(FileOutputStream out=new FileOutputStream(new File(dir,name))){out.write(bytes);}
+                }
+                return true;
+            } catch(Exception e){if(uri!=null)try{getContentResolver().delete(uri,null,null);}catch(Exception ignored){}return false;}
+        }
+
+        /** Save a text export (backup / memory / album html) to Downloads. */
+        @JavascriptInterface
+        public boolean saveTextFile(String token, String fileName, String mimeType, String content) {
+            if (!tokenOk(token)) return false;
+            try {
+                if (content == null || content.length() > 64_000_000) return false;
+                String name = sanitizeName(fileName,
+                        "pent_export_" + System.currentTimeMillis(),
+                        new String[]{"txt", "json", "html", "md", "csv", "js", "css"}, "txt");
+                String mime = "text/plain";
+                if (mimeType != null) {
+                    String m = mimeType.split(";")[0].trim().toLowerCase();
+                    if (m.equals("text/plain") || m.equals("application/json")
+                            || m.equals("text/html") || m.equals("text/markdown")
+                            || m.equals("text/csv") || m.equals("image/jpeg")) mime = m;
+                }
+                byte[] bytes = content.getBytes(StandardCharsets.UTF_8);
+                if (Build.VERSION.SDK_INT >= 29) {
+                    ContentValues values = new ContentValues();
+                    values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                    values.put(MediaStore.Downloads.MIME_TYPE, mime);
+                    values.put(MediaStore.Downloads.RELATIVE_PATH,
+                            Environment.DIRECTORY_DOWNLOADS + "/PocketForge-掌间造物");
+                    Uri uri = getContentResolver().insert(
+                            MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                    if (uri == null) return false;
+                    try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                        if (out == null) return false;
+                        out.write(bytes);
+                    }
+                } else {
+                    File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+                    if (dir == null) return false;
+                    try (FileOutputStream out =
+                                 new FileOutputStream(new File(dir, name))) {
+                        out.write(bytes);
+                    }
+                }
+                runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                        (Build.VERSION.SDK_INT >= 29 ? "已保存到 Download/PocketForge-掌间造物/" : "已保存到应用专属下载目录，建议使用分享另存文件 ") + name, Toast.LENGTH_SHORT).show());
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+
+        /** Share a text export (generated phone HTML / recipe) via system chooser. */
+        @JavascriptInterface
+        public boolean shareTextFile(String token, String fileName, String mimeType, String content) {
+            if (!tokenOk(token)) return false;
+            try {
+                if (content == null || content.length() > 64_000_000) return false;
+                String name = sanitizeName(fileName,
+                        "pocket_forge_" + System.currentTimeMillis(),
+                        new String[]{"txt", "json", "html", "md"}, "html");
+                String mime = "text/html";
+                if (mimeType != null) {
+                    String m = mimeType.split(";")[0].trim().toLowerCase();
+                    if (m.equals("application/json") || m.equals("text/plain")
+                            || m.equals("text/markdown")) mime = m;
+                }
+                File dir = new File(getCacheDir(), "share");
+                if (!dir.exists()) dir.mkdirs();
+                File out = new File(dir, name);
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                    fos.write(content.getBytes(StandardCharsets.UTF_8));
+                }
+                Uri uri = CameraFileProvider.uriForFile(MainActivity.this, out);
+                Intent send = new Intent(Intent.ACTION_SEND);
+                send.setType(mime);
+                send.putExtra(Intent.EXTRA_STREAM, uri);
+                send.putExtra(Intent.EXTRA_SUBJECT, name);
+                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                Intent chooser = Intent.createChooser(send, "分享到");
+                chooser.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                runOnUiThread(() -> {
+                    try { startActivity(chooser); } catch (Exception ignored) {}
+                });
+                return true;
+            } catch (Exception e) {
+                return false;
+            }
+        }
+
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle outState) {
+        super.onSaveInstanceState(outState);
+        webView.saveState(outState);
+    }
+
+    /** Back key and back gesture share one path: the web router
+     *  (pHandleBack) closes the guide, library, preview app or tab,
+     *  then leaves the studio from its root. */
+    private void handleBack() {
+        webView.evaluateJavascript("(window.pHandleBack&&pHandleBack())?'1':'0'", value -> {
+            if (!"\"1\"".equals(value)) {
+                if (webView.canGoBack()) webView.goBack();
+                else finish();
+            }
+        });
+    }
+
+    @Override
+    public void onBackPressed() {
+        handleBack();
+    }
+}

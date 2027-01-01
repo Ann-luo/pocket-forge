@@ -11,6 +11,6 @@ export { LOCK_OVERLAY } from './builtin/lock-overlay';
 export { LOCK_RUNTIME } from './builtin/lock';
 export { SETTINGS_RUNTIME } from './builtin/settings';
 export { MUSIC_RUNTIME } from './builtin/music';
-export { ALBUM_RUNTIME } from './builtin/album';
+export { ALBUM_RUNTIME, CAMERA_RUNTIME } from './builtin/album';
 export { FORUM_RUNTIME } from './builtin/forum';
 export { WORKSHOP_RUNTIME } from './builtin/workshop';

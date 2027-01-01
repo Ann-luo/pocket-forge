@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="com.annluo.pocketforge"
+    android:versionCode="82"
+    android:versionName="0.8.2">
+
+    <!-- Explicit SDK levels are required: without them Android treats the
+         app as a legacy (targetSdk < 4) app and silently grants implied
+         permissions (READ_PHONE_STATE, READ/WRITE_EXTERNAL_STORAGE),
+         which MIUI/HyperOS then shows as a long list of permission
+         toggles (MMS, phone info, app list, files, Bluetooth, ...). -->
+    <uses-sdk
+        android:minSdkVersion="24"
+        android:targetSdkVersion="34" />
+
+    <!-- INTERNET: opt-in preview APIs.
+         Camera entry delegates to the system camera app via
+         ACTION_IMAGE_CAPTURE (no CAMERA permission needed; photos land
+         in app-private cache and are copied into the in-app album,
+         never auto-saved to the system gallery).
+         File/photo picking goes through the system picker (SAF).
+         Notifications are in-app only. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <!-- RECORD_AUDIO: requested at runtime only when the user taps the
+         mic for voice input; never used in the background. -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+
+    <application
+        android:label="掌间造物"
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/AppTheme"
+        android:usesCleartextTraffic="true"
+        android:enableOnBackInvokedCallback="true"
+        android:allowBackup="false">
+        <activity
+            android:name="com.annluo.pentgenerator.test.MainActivity"
+            android:exported="true"
+            android:launchMode="singleTop"
+            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:windowSoftInputMode="adjustResize">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <provider
+            android:name="com.annluo.pentgenerator.test.CameraFileProvider"
+            android:authorities="com.annluo.pocketforge.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+    </application>
+</manifest>

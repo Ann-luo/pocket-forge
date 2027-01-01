@@ -1,10 +1,34 @@
-# 掌间造物 PocketForge 0.7.6 · 公开测试
+# 掌间造物 PocketForge 0.8.2 · 公开测试
 
 直接打开 dist/generator.html，选功能、挑样子、预览、导出独立 HTML。手机请使用允许下载和本地存储的浏览器。安装包构建脚本仅供后续调试。
 
-**下载（0.7.6 公开测试）**：[GitHub Releases](https://github.com/Ann-luo/pocket-forge/releases/tag/v0.7.6) — `pocket-forge-v0.7.6-release.apk`（正式签名，可直接覆盖 v0.1.0-stage0）与 `pocket-forge-v0.7.6.html`（单文件），各附 `.sha256`。
+**下载（0.8.2 公开测试）**：[GitHub Releases](https://github.com/Ann-luo/pocket-forge/releases/tag/v0.8.2) — `pocket-forge-v0.8.2-release.apk`（正式签名，可直接覆盖 0.7.6）与 `pocket-forge-v0.8.2.html`（单文件），各附 `.sha256`。
 
 **搜索关键词 / Keywords**：掌间造物、PocketForge、pocket-forge、小手机生成器、AI 小手机生成器、AI 小手机、虚拟手机、AI 陪伴桌面、可视化编辑器、无代码 / no-code、低代码 / low-code、App Builder、HTML Generator、离线单文件 HTML、Android APK、Vue 3、TypeScript、UI Builder、公开测试 / public beta。
+
+## 0.8.2 · 救急中心与主题锁屏
+
+- **设置顶部大横幅**、桌面页脚、锁屏均可进入备份救急中心。单文件 HTML 用同一文件地址后加 `#rescue`（示例 `我的小手机.html#rescue`）直达，不要改文件名或清理存储。救急中心在主应用前初始化，即使主应用无法启动仍可独立导出本地备份；未启动时会提示入口。
+- 救急中心提供一键备份（排除密钥/PIN）、预览确认恢复、普通重启、安全模式重启/退出安全模式、仅清除 PIN、复制非敏感诊断。安全模式禁用动画、过渡和非密码开场，不会绕过 PIN；不会删数据、回滚版本。已有 PIN 从救急页返回仍需解锁。
+- 生成器「挑样子」内的锁屏支持主题插画、极简、大字时钟：樱桃漂浮、星尘闪烁、抹茶叶片、像素阶跃、雾蓝漂浮。沿用主题配色/插画和自定义壁纸，CSS 动画适配低动态偏好、设计动效关闭与安全模式。开场轻点锁屏仍可选，PIN 功能仍可选。
+- 两个 APK 包名与签名渠道保持独立，versionCode 82。正式签名留给作者。详见 [0.8.2 接手与验收](docs/0.8.2-接手与验收.md)。
+
+## 0.8.1 · 相册、相机、记忆与版本更新
+
+- 生成手机可选「相机」，依赖相册；拍照确认后进入同一台手机的相册。相册支持多选、批量删除及下载、单张查看/前后切换、JSON 相册包合并恢复和独立离线相册网页。可从小手机（p-ent-phone）的普通备份在相册入口读取 pent_photos 照片分区（非全量媒体兼容）。旧版 gen_album 格式不变，空间不足或达到上限不覆盖旧图。此版仍用现有本地存储，实际容量受浏览器限制；大相册请及时备份。
+- 记忆宫殿增加完整字段编辑、原文修订与证据、手动关联、复习计数、从当前话题聊天选择收藏；保留现有记忆包格式、话题隔离、星图、日历、召回和本地免费模式。未引入额外模型调用、向量库或自动模型提炼。
+- 生成器导出页「版本与更新」可以手动检测；默认每日首次启动查询公开 GitHub Release，可关闭。HTML 下载对应新版 HTML，先另存和备份；生成手机不会自行升级。测试 APK 检测正式 Release，但**仅显示检测结果，不提供正式 APK 直接下载/安装**。正式 APK 提供正式 APK 资源下载链接，由用户决定安装。
+- APK 测试包与正式包分离：测试 com.annluo.pentgenerator.test / 正式 com.annluo.pocketforge，versionCode 81。测试构建使用已有测试签名，本包不包含任何签名文件。正式构建需作者自己的正式签名：
+  - `npm run apk:test`（DEBUG_KEYSTORE）
+  - `npm run apk:release`（RELEASE_KEYSTORE 和 PF_RELEASE_ALIAS，禁止用测试密钥替代正式签名）
+  - 两种构建均使用对应独立 Manifest。正式包名及公钥证书已与 GitHub v0.7.6 正式 APK 核对；正式构建签名不一致则拒绝输出。
+- [0.8.1 接手与验收](docs/0.8.1-接手与验收.md)
+
+## 0.8.0 · 作品库和成品内页
+
+首页「作品库」可另存多份设计。点「挑样子」选择主题插画、纸感手帐、留白极简。到「预览 → 直达应用」检查实际内页，再导出。作品库保存在当前浏览器或应用，重要方案请另存配方。本包仅保留新版可运行示例，旧版文档供参考。
+
+[Dot 与 Kit 接手文档](docs/0.8.0-接手.md) · [可运行示例](examples/星夜来信.html)
 
 ## 公测声明
 
@@ -63,14 +87,14 @@ npm test
 npm run build
 ```
 
-维护者本机打正式签名 APK（Windows + PowerShell + Android SDK；脚本会重新 build，并核对证书/包名/权限/APK 内单 HTML 哈希）：
+维护者本机 Windows 正式签名（工具会重新构建并核对正式渠道 Manifest、证书、包名、权限、包内单 HTML）：
 
 ```powershell
 $env:POCKETFORGE_SIGN_CONFIG = '<含 plus.distribute.google 的 manifest.json 路径>'
 pwsh tools/build-apk.ps1
 ```
 
-`tools/build-test-apk.sh` 是上游留下的调试壳脚本，不是正式发布脚本；正式附件以 GitHub Releases 为准。
+上游 `tools/build-release-apk.sh` / `tools/build-test-apk.sh` 保留供参考；正常附件以 GitHub Releases 为准，测试签名包不得当成正式包发布。
 
 直接打开 `dist/generator.html`；便携单 HTML 不依赖运行时构建环境。更多开发说明见《给Kit的接手说明.md》；验收与例子见 `docs/分页验收记录.md` 和 `examples/`。
 移动浏览器交互测试（安装 Python Playwright 和 Chromium 后）：
@@ -92,5 +116,5 @@ CHROMIUM_PATH=/path/to/chromium python tools/smoke.py
 - [DISCLAIMER.md](./DISCLAIMER.md)：个人兴趣、非商业、公开测试、按现状提供、不承诺支持/更新、AI/第三方/数据迁移风险与责任边界。
 - [PRIVACY.md](./PRIVACY.md)：本地优先、无作者账号/云端遥测；API Key 只在本机本地存储，不进配方/普通备份；启用第三方 AI/语音时数据直达你配置的服务商；私人备份/导出请当私密文件保管。
 - [SECURITY.md](./SECURITY.md)：支持范围、GitHub 私密漏洞报告渠道、无赏金；本地 Key 非专用加密保险箱、自定义接口与 Android 当前允许明文 HTTP、只打开可信 HTML 等安全边界。
-- [PERMISSIONS.md](./PERMISSIONS.md)：APK 当前声明四项权限（INTERNET / RECORD_AUDIO / POST_NOTIFICATIONS / REQUEST_INSTALL_PACKAGES，沿用早期壳的能力，部分为保留项）；不声明通讯录/定位/短信/存储等；`allowBackup=false`。
+- [PERMISSIONS.md](./PERMISSIONS.md)：0.8.2 正式 APK 只声明 `INTERNET` / `RECORD_AUDIO` 两项；相机入口调系统相机且不声明 `CAMERA`；不声明通讯录/定位/短信/存储等；`allowBackup=false`。
 - 使用、导入/迁移、更新或分发前请先读上述文件。尤其记住：**更新前先备份；不分享私人备份和 Key；AI/语音费用与第三方隐私政策由使用者自行判断；本项目 CC BY-NC 4.0，不允许未授权商业使用。**

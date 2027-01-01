@@ -50,6 +50,6 @@ export const LOCK_RUNTIME = `
     if(!checkOld())return;
     genLock.clear();state();genToast('密码已删除');
   });
-  state();
+  window.pfRefreshPinSettings=state;state();
 })();
 </script>`;

@@ -1,0 +1,53 @@
+/* Studio · 编辑器样式，和成品主题完全隔离 */
+:root{--pf-ink:#26243f;--pf-secondary:#66647e;--pf-line:#e5e4f1;--pf-bg:#f5f5fb;--pf-accent:#6044cb;--pf-soft:#ebe7ff}
+body{background:linear-gradient(180deg,#eae7fb 0,transparent 325px),var(--pf-bg);color:var(--pf-ink)}
+body main .hero{background:radial-gradient(ellipse at 83% 0%,#9b89fa,transparent 54%),radial-gradient(ellipse at 56% 135%,#8a60dd,transparent 48%),linear-gradient(120deg,#241d50,#5944af 86%);border:0;overflow:hidden;padding:22px 20px;box-shadow:0 9px 22px -10px #43308e75;min-height:143px}
+.hero h1{color:white;font-size:29px;letter-spacing:.04em;margin:8px 0 6px}.hero .brand{font-size:10px;color:#e5dcff;letter-spacing:.16em;display:flex;align-items:center;gap:9px}
+.brand i{width:3px;height:3px;border-radius:50%;background:#e4cbff}.hero .slogan{color:#eee9ff;font-size:12px;margin:0;max-width:60%;overflow-wrap:anywhere}
+.hero .orbit{opacity:1;position:absolute;inset:0 0 auto auto;height:100%;width:48%;transform:none;filter:drop-shadow(0 9px 8px #21085226)}
+.draftbar{border:none;padding:5px 1px 7px;gap:10px}.draftbar span:first-child:before{content:'';display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:7px;background:#338779}
+main .mode-row{margin:2px 0 7px;gap:8px}.mode-row b{margin-right:auto;font-size:16px}.mode-row .hint{font-size:12px;color:var(--pf-secondary)}
+main .switch:before{background:#d5d4e5}main .switch.on:before{background:var(--pf-accent)}main .switch.locked:before{background:#9380c0}
+main .creation{background:#e9e7f4;padding:4px;border-radius:15px;gap:3px;margin:0}
+.creation .mode-card,.creation .mode-card.sel{align-items:center;justify-content:center;border:0;background:none;min-height:39px;padding:4px;border-radius:12px;text-align:center}
+.creation .mode-card b{color:#66627d;font-size:13px}.creation .mode-card.sel{background:#fff;box-shadow:0 2px 5px #33244d16}.creation .sel b{color:var(--pf-accent)}
+.mode-tip{font-size:12px;color:var(--pf-secondary);padding:7px 3px}
+main #phone-name{background:white;padding-inline:15px;color:var(--pf-ink);border:1px solid #dcd9eb;border-radius:15px}
+.jump{position:sticky;top:env(safe-area-inset-top,0px);z-index:18;display:flex;gap:0;background:#f5f5fbfa;margin:10px -6px 0;padding:4px 0;border-bottom:1px solid var(--pf-line)}
+.jump button{min-width:0;padding:0;flex:1;font-weight:600;background:none;color:#4c4474;line-height:40px;border:0;font-size:13px;border-radius:12px}
+.jump button:active,.jump button:focus-visible{background:var(--pf-soft)}
+h2.section[id]{scroll-margin-top:calc(62px + env(safe-area-inset-top));outline:none}
+h2.section{margin-top:20px;font-size:18px;color:var(--pf-ink)}
+main .feature-presets{gap:8px;margin-top:9px}
+.feature-presets .mode-card{background:linear-gradient(158deg,var(--light),white 70%);min-height:146px;border-radius:18px;--light:#e8e7ff;--dark:#6447cd}
+.feature-presets .mode-card:nth-child(2){--light:#fce1eb;--dark:#b94272}
+.feature-presets .mode-card:nth-child(3){--light:#d6f5f0;--dark:#14726b}
+.feature-presets .mode-card.sel{border-color:var(--dark);box-shadow:0 6px 15px -10px var(--dark)}
+.feature-presets .mode-card .preset-icon{color:white;background:var(--dark);width:32px;height:32px;border-radius:11px;display:grid;place-items:center;margin:0 0 6px}
+main .selection-status{background:transparent;padding:0 2px;border:none}
+main .mod-icon{background:var(--pf-soft);color:var(--pf-accent)}.mod-card .mod-name{font-size:15px}
+main .card,main .export-group{box-shadow:0 5px 18px #30215807}
+main .big-btn:not(.ghost):not(.gold),main .chip-btn2.sel{background:var(--pf-accent);color:#fff}
+main .big-btn{border-radius:15px}.export-group h3{color:var(--pf-ink)}
+.insp-card .mini-row i{display:grid;place-items:center;color:inherit}.insp-card .mini-phone{padding:12px}
+main .tabs{padding:6px;background:#fffffff7;box-shadow:0 6px 26px #34275024;border:1px solid #fff;border-radius:24px}
+main .tabs button{border-radius:18px;font-size:12px;gap:3px}main .tabs button.on{color:#fff;background:linear-gradient(128deg,#7655e4,#5537b8);box-shadow:0 4px 10px #573fc639}main .tabs button.on svg{color:white}
+@media(max-width:355px){body main .hero{padding:19px 14px;min-height:128px}.hero .brand{letter-spacing:.07em}.hero h1{font-size:25px}.hero .slogan{font-size:11px}.jump button{font-size:12px}.feature-presets .mode-card b{font-size:12px}}
+.draftbar button.projects-btn{background:#eae6ff;color:#5335b4;border-radius:12px;padding:6px 11px;font-weight:600}
+.project-heading,.project-row,.preview-bar{display:flex;align-items:center;gap:7px;justify-content:space-between}
+.project-row{border-top:1px solid var(--pf-line);padding:11px 0}.project-row>div{flex:1;min-width:0;overflow-wrap:anywhere}.project-row small{display:block;color:var(--pf-secondary);margin-top:3px;font-size:11px}
+.preview-bar select{max-width:48%;border:1px solid var(--pf-line);border-radius:14px;background:white;color:var(--pf-accent);min-height:42px;font-weight:600;padding:6px 12px}
+.preview-bar .section{margin:0}.preview-bar{margin-top:7px}
+.tab-preview .phone-frame{width:min(390px,calc(100vw - 52px),calc((100lvh - 213px)*390/844))}
+@media(max-width:355px){.draftbar{gap:4px}.draftbar button.projects-btn{padding-inline:6px}}
+.draftbar span.failed:first-child:before{background:#ba3946}.draftbar .failed{color:#a72137}
+.looks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.looks button{border-radius:16px;background:#fff;border:1px solid var(--pf-line);padding:8px 7px 9px;display:grid;gap:8px;color:var(--pf-ink);font-weight:600;font-size:13px}
+.looks button[aria-pressed=true]{border-color:var(--pf-accent);box-shadow:inset 0 0 0 1px var(--pf-accent);color:var(--pf-accent)}
+.look-cover{position:relative;display:grid;align-content:center;gap:7px;padding-left:9px;height:62px;border-radius:10px;background:#eeeafc;overflow:hidden}
+.look-cover i{width:35%;height:5px;background:#8172bb;border-radius:3px}.look-cover i:nth-child(2){height:3px;background:#b7aadf;width:44%}
+.look-cover img{position:absolute;right:0;top:0;width:55%;height:100%;object-fit:cover;mask-image:linear-gradient(90deg,transparent,#000 40%)}
+[data-look=paper] .look-cover{background:repeating-linear-gradient(0deg,#fff6eb 0 10px,#efdbc4 10px 11px);border-left:5px dotted #d98a74}
+[data-look=paper] i{background:#b3725c}
+[data-look=quiet] .look-cover{background:#f1f5f7;height:43px;align-self:center}
+[data-look=quiet] i{background:#69808a}

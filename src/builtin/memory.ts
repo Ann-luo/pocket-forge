@@ -31,6 +31,19 @@ export const MEMORY_RUNTIME = `
     <button type="button" class="ghost-btn" id="mem-obsidian">🪨 导出 Obsidian</button>
   </div>
   <p class="muted">支持与独立项目「小手机（p-ent-phone）」互传 pent-memory / pent-memory-all 记忆包及旧记忆数组。两个项目各自在记忆宫殿导出或导入。记忆保存在本机，发送给 AI 需在设置中开启。</p></div>
+  <div class="memo-card" id="mem-edit-panel" hidden>
+    <div class="sub-title">编辑完整记忆</div>
+    <label>原文<textarea id="mem-edit-text" rows="4" maxlength="20000"></textarea></label>
+    <div class="btn-row"><label>重要度<input id="mem-edit-imp" type="number" min="1" max="10"></label><label>到期浮现<input id="mem-edit-date" type="date"></label></div>
+    <div class="btn-row"><label>分层<select id="mem-edit-kind"><option value="episode">经历</option><option value="fact">事实</option><option value="feel">感受</option><option value="plan">计划</option></select></label><label>类别<select id="mem-edit-cat"></select></label></div>
+    <label>为什么记<input id="mem-edit-why" maxlength="300"></label><label>标签（逗号分隔）<input id="mem-edit-tags"></label>
+    <label>情绪<input id="mem-edit-emotion" maxlength="40"></label>
+    <div class="btn-row"><label>情绪倾向（-1 至 1）<input id="mem-edit-valence" type="number" min="-1" max="1" step=".1"></label><label>情感强度（0 至 1）<input id="mem-edit-intensity" type="number" min="0" max="1" step=".1"></label></div>
+    <label>手动关联同话题记忆<select id="mem-edit-links" multiple size="4"></select></label>
+    <p class="muted">编辑会保留修订记录，仅改变当前话题，不调用模型。</p>
+    <div class="btn-row"><button class="primary-btn" id="mem-edit-save">保存修改</button><button class="ghost-btn" id="mem-edit-cancel">取消</button></div>
+  </div>
+  <details class="pf-fold" id="mem-chat-pick"><summary>从当前话题聊天收藏记忆（本地）</summary><p class="muted">仅显示最近 30 条自己的文字消息，勾选后保存原文和来源，不会自动提炼或调用 AI。</p><div id="mem-chat-choices"></div><button type="button" class="ghost-btn" id="mem-chat-save">保存选中消息</button></details>
   <div id="mem-out" class="muted" aria-live="polite"></div>
   <div class="btn-row" id="mem-views">
     <button type="button" class="ghost-btn" data-mem-view="list">列表</button>
@@ -57,7 +70,7 @@ export const MEMORY_RUNTIME = `
   var SRC={manual:'手动记下',explicit:'你说「记住」',import:'导入','import-legacy':'旧版导入',
     legacy:'旧版迁移',chat:'聊天','extract-chat':'主聊天提炼','extract-sms':'短信提炼',
     extract:'对话提炼',flat:'核心档案',interaction:'互动记录',forum:'论坛',moments:'朋友圈',game:'游戏'};
-  var view='list',filterDate='',starById={},monthOffset=0,page=0;
+  var view='list',filterDate='',starById={},monthOffset=0,page=0,editingId='';
   function num(v,d,lo,hi){var n=typeof v==='number'?v:parseFloat(v);if(!isFinite(n))n=d;
     return Math.max(lo,Math.min(hi,n));}
   function kindOf(m){if(m&&KINDS[m.kind])return m.kind;
@@ -102,7 +115,7 @@ export const MEMORY_RUNTIME = `
       revisions:Array.isArray(m.revisions)?m.revisions.slice(-20):[],
       mergedCount:num(m.mergedCount,0,0,1e9),
       consolidateCount:num(m.consolidateCount,0,0,1e9),digested:!!m.digested});
-    if(Array.isArray(out.sources))out.sources=out.sources.filter(x=>x&&typeof x==='object');if(!Array.isArray(out.sources)||!out.sources.length)
+    if(Array.isArray(out.sources)){var map=new Map();out.sources.filter(x=>x&&typeof x==='object').forEach(x=>{var k=String(x.source||'manual').slice(0,40),old=map.get(k),v={source:k,count:num(x.count,1,1,1e9),firstAt:num(x.firstAt,time,946684800000,now+86400000),lastAt:num(x.lastAt,time,946684800000,now+86400000)};if(old){old.count=Math.min(1e9,old.count+v.count);old.firstAt=Math.min(old.firstAt,v.firstAt);old.lastAt=Math.max(old.lastAt,v.lastAt)}else map.set(k,v)});out.sources=Array.from(map.values()).slice(0,30);}if(!Array.isArray(out.sources)||!out.sources.length)
       out.sources=[{source:out.source,count:1,firstAt:time,lastAt:time}];
     return out;}
   window.pfNorm=norm;window.pfRemember=addMemory;window.pfRefreshMem=render;
@@ -159,7 +172,7 @@ export const MEMORY_RUNTIME = `
     var hits=a.filter(m=>!m.archived).map(m=>({m,p:scoreParts(m,q,now)})).filter(x=>x.p.相关>0||x.m.pinned||x.p.到期浮现>0||x.m.status==='open')
       .sort((x,y)=>y.p.总分-x.p.总分).slice(0,max);
     var ids=new Set(hits.map(x=>x.m.id));if(ids.size){save(a.map(m=>ids.has(m.id)?Object.assign({},m,{recallCount:m.recallCount+1,lastRecall:now}):m))}
-    return hits.map(x=>x.m.text);
+    return hits.map(x=>x.m.text.slice(0,600));
   };
   function dateKey(ts){if(!ts)return '';var d=new Date(ts);
     return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+
@@ -192,6 +205,7 @@ export const MEMORY_RUNTIME = `
     return '<div class="memo-card"><div class="memo-card-head"><span>'+
       (m.pinned?'📌 ':'')+esc(m.text)+'</span><span>'+
       '<button type="button" class="ghost-btn" data-mem-edit="'+esc(m.id)+'">编辑</button>'+
+      '<button type="button" class="ghost-btn" data-mem-recall="'+esc(m.id)+'">复习</button>'+
       '<button type="button" class="ghost-btn" data-mem-pin="'+esc(m.id)+'">'+
         (m.pinned?'取消钉选':'钉选')+'</button>'+
       '<button type="button" class="ghost-btn" data-mem-open="'+esc(m.id)+'">'+
@@ -200,7 +214,7 @@ export const MEMORY_RUNTIME = `
         (m.archived?'取消归档':'归档')+'</button>'+
       '<button type="button" class="ghost-btn danger" data-mem-del="'+esc(m.id)+'">删除</button>'+
       '</span></div>'+
-      (m.conflict?'<div class="muted">⚠️ 与另一条记忆有出入,已标记不覆盖,以较新的为准</div>':'')+
+      (m.conflict?'<div class="muted">⚠️ 与另一条记忆有出入,已标记不覆盖,请人工核对两条原文</div>':'')+
       (m.why?'<div class="muted">为什么记:'+esc(m.why)+'</div>':'')+
       '<details data-mem-detail="'+esc(m.id)+'"><summary>'+esc(CATS[m.category])+' · '+dateKey(m.time)+' · 强度 '+st+'%</summary><div class="muted"></div>'+
       '<div class="muted">'+(m.tier==='must'?'⭐必须记':'🍃看情况')+' · '+
@@ -221,6 +235,8 @@ export const MEMORY_RUNTIME = `
         return esc(x.text);}).join(' / ')+'</div>':'')+
       (backs.length?'<div class="muted">↩️ 反向链接:'+backs.map(function(x){
         return esc(x.text);}).join(' / ')+'</div>':'')+
+      (m.evidence.length?'<details><summary>来源证据 · '+m.evidence.length+' 条</summary>'+m.evidence.filter(e=>e&&typeof e==='object').map(e=>'<p class="muted">'+esc(e.text||'')+'</p>').join('')+'</details>':'')+
+      (m.revisions.length?'<details><summary>修订原文 · '+m.revisions.length+' 次</summary>'+m.revisions.map(r=>'<p class="muted">'+esc(r.text||'')+' · '+fmt(r.at)+'</p>').join('')+'</details>':'')+
       '<div class="muted">当前强度 '+st+'% · '+decayTxt(m,now)+'</div>'+
       '<div style="height:5px;border-radius:3px;background:rgba(128,128,128,.25);overflow:hidden">'+
       '<div style="width:'+st+'%;height:100%;background:var(--accent,#7a9e7e)"></div></div></details></div>';}
@@ -291,6 +307,23 @@ export const MEMORY_RUNTIME = `
       '<div class="empty-state"><div class="empty-icon">🧠</div><p>'+
       (a.length?'没有匹配的记忆,换个关键词或清掉筛选。':'记忆宫殿还空着,记一条吧。')+'</p></div>';}
   document.getElementById('mem-pages').onclick=function(e){var b=e.target.closest('[data-pg]');if(!b)return;page+=Number(b.dataset.pg);render();document.getElementById('mem-views').scrollIntoView({block:'center'})};
+  var pickList=[];
+  document.getElementById('mem-chat-pick').addEventListener('toggle',function(){
+    if(!this.open)return;
+    var rows;try{rows=JSON.parse(topicDB.getItem('gen_chat')||'[]')}catch(e){rows=[]}
+    pickList=Array.isArray(rows)?rows.filter(m=>m&&m.role==='me'&&!m.img&&typeof m.text==='string'&&m.text.trim()).slice(-30).reverse():[];
+    document.getElementById('mem-chat-choices').innerHTML=pickList.length?pickList.map((m,i)=>'<label class="check-row"><input type="checkbox" value="'+i+'"><span>'+esc(m.text.slice(0,500))+'<br><small>'+fmt(m.time)+'</small></span></label>').join(''):'<p class="muted">当前话题暂无可收藏文字。</p>';
+  });
+  document.getElementById('mem-chat-save').onclick=function(){
+    var choices=Array.from(document.querySelectorAll('#mem-chat-choices input:checked')).map(x=>pickList[+x.value]).filter(Boolean);
+    if(!choices.length)return genToast('先勾选要收藏的消息');
+    var a=all(),count=0,now=Date.now();
+    choices.forEach(m=>{if(a.some(x=>x.text===m.text||(x.evidence||[]).some(e=>e&&e.messageId&&e.messageId===m.id)))return;
+      a.unshift(norm({id:'mem'+now+'-'+Math.random().toString(36).slice(2,10),text:m.text,time:m.time||now,source:'chat',kind:'episode',category:'event',importance:5,why:'用户从聊天手动收藏',evidence:[{messageId:m.id||'',text:m.text.slice(0,500),at:m.time||now}]}));count++});
+    if(!count)return genToast('所选消息已经收藏');
+    try{save(a)}catch(e){return genToast('收藏失败，原聊天未改动：'+e.message)}
+    document.getElementById('mem-chat-pick').open=false;page=0;render();genToast('已收藏 '+count+' 条聊天消息');
+  };
   function addMemory(text,opts){opts=opts||{};var a=all();
     var conflict=a.filter(function(m){
       return m.text.replace(/不|没|没有/g,'')===text.replace(/不|没|没有/g,'')&&m.text!==text;});
@@ -298,22 +331,23 @@ export const MEMORY_RUNTIME = `
     if(dup){dup.occurrenceCount++;dup.lastSeen=Date.now();
       dup.sources=[{source:opts.source||'manual',count:1,firstAt:Date.now(),lastAt:Date.now()}]
         .concat(dup.sources||[]);save(a);return{dup:true,conflict:false};}
-    var m=norm(Object.assign({id:'mem'+Date.now(),text:text,time:Date.now(),
+    var m=norm(Object.assign({id:'mem'+Date.now()+'-'+Math.random().toString(36).slice(2,10),text:text,time:Date.now(),
       source:'manual',confidence:0.95},opts,{conflictWith:conflict.map(function(x){return x.id;})}));
     m.links=linksOf(m,a).map(function(x){return x.id;});
+    conflict.forEach(x=>{x.conflictWith=Array.from(new Set((x.conflictWith||[]).concat(m.id))).slice(0,8);x.conflict=true});
     a.unshift(m);save(a);return{dup:false,conflict:conflict.length>0};}
   document.getElementById('mem-add').addEventListener('click',function(){
     var inp=document.getElementById('mem-input'),t=inp.value.trim();
     if(!t){genToast('先写点什么');return;}
     var trig=document.getElementById('mem-trigger').value;
-    var r=addMemory(t,{kind:document.getElementById('mem-kind').value,
+    var r;try{r=addMemory(t,{kind:document.getElementById('mem-kind').value,
       category:document.getElementById('mem-cat').value,
       importance:+document.getElementById('mem-imp').value||5,
       why:document.getElementById('mem-why').value.trim(),
       tags:document.getElementById('mem-tags').value.split(/[,，]/)
         .map(function(x){return x.trim();}).filter(Boolean),
       triggerAt:trig?new Date(trig+'T09:00:00').getTime():0,
-      status:document.getElementById('mem-kind').value==='plan'?'open':''});
+      status:document.getElementById('mem-kind').value==='plan'?'open':''});}catch(e){genToast('保存失败，输入已保留：'+e.message);return}
     page=0;filterDate='';document.getElementById('mem-search').value='';document.getElementById('mem-filter').value='';document.getElementById('mem-trigger').value='';inp.value='';document.getElementById('mem-why').value='';
     document.getElementById('mem-tags').value='';render();
     genToast(r.dup?'已经记过啦,出现次数+1':r.conflict?'记住了,并标记可能矛盾':'记住了');});
@@ -331,32 +365,32 @@ export const MEMORY_RUNTIME = `
       ' 条。最近在意:'+(top||'暂无')+'。本地整理,没花 API。';render();});
   document.getElementById('mem-try').addEventListener('click',function(){
     var q=document.getElementById('mem-search').value.trim()||'记忆',now=Date.now();
-    var scored=all().map(function(m){return{m:m,p:scoreParts(m,q,now)};})
+    var scored=all().filter(m=>!m.archived).map(function(m){return{m:m,p:scoreParts(m,q,now)};}).filter(x=>x.p.相关>0||x.m.pinned||x.p.到期浮现>0||x.m.status==='open')
       .sort(function(x,y){return y.p.总分-x.p.总分;}).slice(0,4);
     document.getElementById('mem-out').textContent='🔎 试召回「'+q+'」:'+
       (scored.length?scored.map(function(x){return x.m.text+'('+x.p.总分+'分='+
         Object.keys(x.p).filter(function(k){return k!=='总分'&&x.p[k];})
         .map(function(k){return k+x.p[k];}).join('+')+')';}).join(' / '):'暂无记忆');});
   document.getElementById('mem-consolidate').addEventListener('click',function(){
-    var a=all(),merged=0,keep=[];if(!confirm('合并相似记忆？原文会保留在修订记录中，建议先导出。'))return;
+    var a=all(),merged=0,keep=[];if(!confirm('合并完全重复的记忆？原文会保留在修订记录中，建议先导出。'))return;
     a.sort(function(x,y){return value(y,Date.now())-value(x,Date.now());});
-    a.forEach(function(m){var hit=keep.find(function(k){return k.category===m.category&&k.archived===m.archived&&!k.conflict&&!m.conflict&&sim(k.text,m.text)>=0.85;});
+    a.forEach(function(m){var hit=keep.find(function(k){return k.category===m.category&&k.archived===m.archived&&!k.conflict&&!m.conflict&&k.status===m.status&&k.kind===m.kind&&k.text.trim()===m.text.trim();});
       if(hit){hit.occurrenceCount+=m.occurrenceCount;hit.mergedCount+=1+m.mergedCount;
-        hit.consolidateCount++;hit.pinned=hit.pinned||m.pinned;hit.pin=hit.pinned;
+        hit.consolidateCount++;hit.links=Array.from(new Set((hit.links||[]).concat(m.links||[]))).filter(x=>x!==hit.id&&x!==m.id).slice(0,8);hit.evidence=(hit.evidence||[]).concat(m.evidence||[]).slice(0,4);hit.firstSeen=Math.min(hit.firstSeen,m.firstSeen);hit.lastSeen=Math.max(hit.lastSeen,m.lastSeen);hit.recallCount+=m.recallCount;hit.lastRecall=Math.max(hit.lastRecall,m.lastRecall);hit.pinned=hit.pinned||m.pinned;hit.pin=hit.pinned;
         hit.importance=Math.max(hit.importance,m.importance);
         hit.tags=Array.from(new Set((hit.tags||[]).concat(m.tags||[]))).slice(0,8);
         hit.revisions=(hit.revisions||[]).concat([{text:m.text,at:Date.now(),reason:'consolidate'}]).slice(-20);
         hit.sources=(hit.sources||[]).concat(m.sources||[]);merged++;}
       else keep.push(m);});
     save(keep);render();
-    genToast(merged?'整理巩固完成:合并 '+merged+' 条近重复,原文留痕':'没有近重复可合并');});
+    genToast(merged?'整理巩固完成:合并 '+merged+' 条重复,原文留痕':'没有重复可合并');});
   function memChecksum(data){var str=JSON.stringify({type:data.type,topics:data.topics||null,
       conv:data.conv||'',memories:data.memories||null,settings:data.settings||null});
     var h1=0x811c9dc5,h2=0x01000193;
     for(var i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193)>>>0;
       h2=(Math.imul(h2,31)+str.charCodeAt(i))>>>0;}
     return h1.toString(16)+'-'+h2.toString(16)+'-'+str.length;}
-  function download(name,text,type){var blob=new Blob([text],{type:type||'application/json'});
+  function download(name,text,type){var token=window.__pentBridgeToken||'';try{token=parent.__pentBridgeToken||token}catch(e){};if(window.PentNative?.saveTextFile){if(!PentNative.saveTextFile(token,name,type||'application/json',text))throw Error('系统保存失败');return}var blob=new Blob([text],{type:type||'application/json'});
     var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
     setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
   document.getElementById('mem-export').addEventListener('click',function(){
@@ -398,15 +432,35 @@ export const MEMORY_RUNTIME = `
       if(m&&box)box.textContent='✨ '+m.text+' · 重要度 '+m.importance+
         '/10 · 强度 '+Math.round(strength(m,Date.now())*100)+'% · 想起过 '+
         m.recallCount+' 次'+(m.why?' · 为什么记:'+m.why:'');}});
-  document.getElementById('mem-list').addEventListener('click',function(ev){
+  function editForm(item,a){
+    var $=id=>document.getElementById(id);editingId=item.id;
+    $('mem-edit-text').value=item.text;$('mem-edit-imp').value=item.importance;$('mem-edit-date').value=dateKey(item.triggerAt);
+    $('mem-edit-kind').value=item.kind;$('mem-edit-cat').innerHTML=Object.keys(CATS).map(k=>'<option value="'+k+'">'+CATS[k]+'</option>').join('');$('mem-edit-cat').value=item.category;
+    $('mem-edit-why').value=item.why;$('mem-edit-tags').value=item.tags.join(', ');$('mem-edit-emotion').value=item.emotion;
+    $('mem-edit-valence').value=item.emotionValence;$('mem-edit-intensity').value=item.emotionIntensity;
+    $('mem-edit-links').replaceChildren();a.filter(x=>x.id!==item.id).forEach(x=>{var o=new Option(x.text.slice(0,80),x.id);o.selected=item.links.includes(x.id);$('mem-edit-links').append(o)});
+    $('mem-edit-panel').hidden=false;$('mem-edit-panel').scrollIntoView({block:'start'});
+  }
+  document.getElementById('mem-edit-cancel').onclick=function(){editingId='';document.getElementById('mem-edit-panel').hidden=true};
+  document.getElementById('mem-edit-save').onclick=function(){
+    var $=id=>document.getElementById(id),a=all(),item=a.find(m=>m.id===editingId),text=$('mem-edit-text').value.trim();
+    if(!item||!text)return genToast('请填写有效记忆');
+    if(item.text!==text)item.revisions=(item.revisions||[]).concat({text:item.text,at:Date.now(),reason:'edit'}).slice(-20);
+    item.text=text;item.importance=num($('mem-edit-imp').value,5,1,10);item.kind=$('mem-edit-kind').value;item.category=$('mem-edit-cat').value;item.tier=MUST.includes(item.category)?'must':'optional';
+    item.why=$('mem-edit-why').value;item.tags=$('mem-edit-tags').value.split(/[,，]/).map(x=>x.trim()).filter(Boolean);item.triggerAt=$('mem-edit-date').value?new Date($('mem-edit-date').value+'T09:00:00').getTime():0;
+    item.emotion=$('mem-edit-emotion').value;item.emotionValence=num($('mem-edit-valence').value,0,-1,1);item.emotionIntensity=num($('mem-edit-intensity').value,0,0,1);
+    item.links=Array.from($('mem-edit-links').selectedOptions,o=>o.value).slice(0,8);item.updatedAt=Date.now();
+    try{save(a)}catch(e){return genToast('编辑未保存，输入已保留：'+e.message)}$('mem-edit-cancel').click();render();genToast('记忆已更新');
+  };
+  document.getElementById('mem-list').addEventListener('click' ,function(ev){
     var pin=ev.target.closest('[data-mem-pin]'),del=ev.target.closest('[data-mem-del]'),
       open=ev.target.closest('[data-mem-open]'),arch=ev.target.closest('[data-mem-arch]');
     var a=all();
     function flip(el,attr,fn){var id=el.getAttribute(attr);
       save(a.map(function(m){return m.id===id?fn(norm(m)):m;}));render();}
     var edit=ev.target.closest('[data-mem-edit]');
-    if(edit){var item=a.find(m=>m.id===edit.dataset.memEdit);var text=prompt('编辑记忆原文',item.text);if(!text||!text.trim()||text.trim()===item.text)return;
-      if(text.length>20000){genToast('记忆太长');return}item.revisions.push({at:Date.now(),text:item.text,reason:'edit'});item.text=text.trim();item.lastSeen=Date.now();save(a);render();return}
+    if(edit){var item=a.find(m=>m.id===edit.dataset.memEdit);if(item)editForm(item,a);return}
+    var review=ev.target.closest('[data-mem-recall]');if(review){try{flip(review,'data-mem-recall',m=>{m.recallCount++;m.lastRecall=Date.now();return m});genToast('已复习，记忆强度更新')}catch(e){genToast('复习记录保存失败')}return}
     if(pin)flip(pin,'data-mem-pin',function(m){m.pinned=!m.pinned;m.pin=m.pinned;return m;});
     else if(open)flip(open,'data-mem-open',function(m){m.status=m.status==='open'?'done':'open';
       m.unresolved=m.status==='open';m.resolved=m.status==='done';return m;});

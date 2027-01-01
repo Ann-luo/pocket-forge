@@ -57,6 +57,8 @@ export interface Recipe {
   options: Record<string, boolean|string|number>; // 模块选项(费用类默认关)
   customApps: CustomApp[];        // 工坊式自定义 App(模板型,不运行用户代码)
   // 阶段2 元模板(全部可选,旧配方缺省 = 积木布局+跟随主题,不破坏兼容)
+  /** 内页风格独立于桌面和配色。旧配方省略时使用插画。 */
+  appStyle?: 'illustrated'|'paper'|'quiet';
   layoutTemplate?: string;
   design?: DesignRecipe;
   assets?: AssetDef[];            // 用户上传素材(图片/字体 data URL,有上限)

@@ -1,5 +1,7 @@
+import {lockScene,LOCK_SCENE_CSS} from './builtin/lock-scene';
+import {RESCUE_CSS,RESCUE_SCRIPT,rescueMarkup} from './builtin/rescue';
 import { deskEditCss, deskEditScript } from './desktop-edit';
-import {host} from './extensions.generated';
+import {host,surfaces,surfacesCss} from './extensions.generated';
 import { storageScript, transferScript } from './transfer';
 import { skin, interactions } from './skin';
 import { APP_CAPTIONS, appPolish } from './app-polish';
@@ -79,6 +81,9 @@ export function packRecipe(r0: Recipe, space=''): string {
   const art = (t.art && THEME_ART[t.art]) || '';
   const aiOn = modules.includes('ai-engine');
   const lockOn = modules.includes('lockscreen-pin');
+  const lockStyle=design.lockscreen?.style||'art';
+  const lockVisual=lockScene(t.name,r.name,lockStyle);
+  const lockArt=(lockOn||design.lockscreen?.enabled)?(design.wallpaper?.kind==='image'&&design.wallpaper.assetId ? assetById.get(design.wallpaper.assetId)?.dataUrl||art : art):'';
   const sizeOf = new Map((r.layout || []).map(l => [l.moduleId, l.size]));
   const ordered = [...apps].sort((a, b) => {
     const ia = (r.layout || []).findIndex(l => l.moduleId === a!.id);
@@ -159,8 +164,10 @@ export function packRecipe(r0: Recipe, space=''): string {
   const settingsPage = `<section id="page-settings" class="page" data-app="settings" hidden>
       <div class="app-head"><button type="button" class="back-btn" data-home aria-label="回桌面">${iconSvg('back', 20)}</button>
       <span class="app-head-icon">${iconSvg('gear', 22)}</span><div class="app-head-title"><h2>设置</h2><small>${APP_CAPTIONS.settings}</small></div></div>
+      <button type="button" class="rescue-entry" id="pf-settings-rescue" onclick="pfOpenRescue()">
+       ${iconSvg('shield',30)}<span><strong>备份救急 · 出问题先点这里</strong><small>备份、恢复、安全模式、忘记密码<br>HTML 地址末尾加 <code>#rescue</code> 也能直达</small></span><b>›</b></button>
       <div class="app" id="pf-direct-backup"><div class="sub-title">导入与导出</div><p class="muted">这里是掌间造物生成的小手机（生成版）。整机私人备份仅用于生成版恢复，包含应用、话题与桌面布局，不含 AI/语音密钥和 PIN。小手机（p-ent-phone）是安染另一个独立项目，不用安装；两边的部分数据互通请看下方数据迁移说明。</p><div class="btn-row"><button type="button" class="primary-btn" onclick="genRescueExport()">导出整机备份</button><label class="ghost-btn file-btn">导入备份<input type="file" accept=".json,application/json" hidden onchange="genRescueImport(this,'pf-backup-status')"></label></div><div class="btn-row"><button type="button" class="ghost-btn" onclick="pfDeskExport()">导出桌面布局</button><label class="ghost-btn file-btn">导入桌面布局<input type="file" accept=".json,application/json" hidden onchange="pfDeskImport(this)"></label></div><p id="pf-backup-status" role="status" class="muted"></p></div>
-      <button type="button" class="transfer" onclick="document.getElementById('rescue').hidden=false">${iconSvg('folder',24)}<span><b>数据迁移与备份</b><small>详细操作 · 小手机（p-ent-phone）互通 · 救急页</small></span>›</button>
+      <button type="button" class="transfer" onclick="pfOpenRescue()">${iconSvg('folder',24)}<span><b>数据迁移与备份</b><small>详细操作 · 小手机（p-ent-phone）互通 · 救急页</small></span>›</button>
       ${SETTINGS_RUNTIME}
       <details class="app manual-app"><summary>说明书 · 这台小手机每个功能干什么</summary>
       ${MODULE_HELP.filter(h => h.id==='settings' || modules.includes(h.id) || (h.id==='custom' && r.customApps.length))
@@ -490,7 +497,36 @@ body[data-layout="list"] #home .desk-page .tile-img,body[data-layout="minimal"] 
 #home .desk-dot.on i{width:16px;border-radius:99px;background:var(--accent)}
 ${deskEditCss}
 ${appPolish.replace(/#page-([a-z0-9-]+)/g,(selector,id)=>id==='settings'||modules.includes(id)?selector:':not(*)')}
-</style></head><body data-card-border="${esc(design.card?.border||'hairline')}" data-card-shadow="${esc(design.card?.shadow||'soft')}" data-bubble-tail="${esc(design.bubble?.tail||'soft')}" data-skin="${esc(t.id)}" data-layout="${layoutTpl.structure}" data-desk-mode="${desktop.mode}" data-internal-density="${esc(desktop.internalDensity)}">
+${RESCUE_CSS}
+${LOCK_SCENE_CSS}
+${design.motion?.level==='none'?'*,*::before,*::after{animation:none!important;transition:none!important}':''}
+${lockArt? `body{--pf-lock-image:url(${lockArt})}`: ''}
+${surfacesCss.replace(/#page-([a-z0-9-]+)/g,(selector,id)=>id==='settings'||modules.includes(id)?selector:':not(*)')}
+</style></head><body data-app-style="${esc(r.appStyle||'illustrated')}" data-card-border="${esc(design.card?.border||'hairline')}" data-card-shadow="${esc(design.card?.shadow||'soft')}" data-bubble-tail="${esc(design.bubble?.tail||'soft')}" data-skin="${esc(t.id)}" data-layout="${layoutTpl.structure}" data-desk-mode="${desktop.mode}" data-internal-density="${esc(desktop.internalDensity)}">
+${rescueMarkup(modules.includes('memory-engine'),lockOn)}
+<script>
+window.__pfSpace=${JSON.stringify(space.replace(/[^a-zA-Z0-9_-]/g,''))};
+${storageScript}
+window.__GEN_AI__=${aiOn ? 'true' : 'false'};
+window.__GEN_FEATURES__=${JSON.stringify(features)};
+window.__GEN_MODULES__=${JSON.stringify(modules)};
+window.__GEN_SETTING_DEFS__=${js(settingDefs.filter(d => d.visible))};
+window.__GEN_SETTING_DEFAULTS__=${js(Object.fromEntries(settingDefs.map(d => [d.id, d.value])))};
+function genSetting(id){if(!window.__GEN_SETTING_DEFS__.some(d=>d.id===id))return window.__GEN_SETTING_DEFAULTS__[id];try{var v=JSON.parse(pfDB.getItem('gen_settings')||'{}');
+  if(v[id]!==undefined)return v[id];}catch(e){}
+  return window.__GEN_SETTING_DEFAULTS__[id];}
+function genChecksum(str){var h1=0x811c9dc5,h2=0x01000193;
+  for(var i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193)>>>0;
+    h2=(Math.imul(h2,31)+str.charCodeAt(i))>>>0;}
+  return h1.toString(16)+'-'+h2.toString(16)+'-'+str.length;}
+function genCustomChecksum(str){var h=2166136261;
+  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
+  return (h>>>0).toString(16);}
+${transferScript}
+
+</script><script>
+${RESCUE_SCRIPT}
+</script>
 <div class="decor-band"></div>
 <div id="home">
   <div class="status"><span id="status-time"></span><span>${esc(t.name)} · 离线可用</span></div>
@@ -503,20 +539,10 @@ ${appPolish.replace(/#page-([a-z0-9-]+)/g,(selector,id)=>id==='settings'||module
     ${tiles}
   </main>
   ${layoutTpl.dock && design.navigation?.style !== 'none' ? `<nav class="dock" aria-label="Dock">${dock}</nav>` : ''}
-  <footer>掌间造物创作 · CC BY-NC 4.0　<button class="link-rescue" onclick="document.getElementById('rescue').hidden=false">救急页</button></footer>
+  <footer>掌间造物创作 · CC BY-NC 4.0　<button class="link-rescue" onclick="pfOpenRescue()">救急页</button></footer>
 </div>
 <script>
-window.__pfSpace=${JSON.stringify(space.replace(/[^a-zA-Z0-9_-]/g,''))};
-${storageScript}
 ${host}
-window.__GEN_AI__=${aiOn ? 'true' : 'false'};
-window.__GEN_FEATURES__=${JSON.stringify(features)};
-window.__GEN_MODULES__=${JSON.stringify(modules)};
-window.__GEN_SETTING_DEFS__=${js(settingDefs.filter(d => d.visible))};
-window.__GEN_SETTING_DEFAULTS__=${js(Object.fromEntries(settingDefs.map(d => [d.id, d.value])))};
-function genSetting(id){if(!window.__GEN_SETTING_DEFS__.some(d=>d.id===id))return window.__GEN_SETTING_DEFAULTS__[id];try{var v=JSON.parse(pfDB.getItem('gen_settings')||'{}');
-  if(v[id]!==undefined)return v[id];}catch(e){}
-  return window.__GEN_SETTING_DEFAULTS__[id];}
 function genAiCfg(){try{return JSON.parse(pfDB.getItem('gen_ai_cfg')||'{}');}catch(e){return{};}}
 function genAiReady(){var c=genAiCfg();
   return !!(window.__GEN_AI__&&c.key&&genSetting('ai-base')&&genSetting('ai-model'));}
@@ -614,25 +640,12 @@ function genRing(msg){genToast('⏰ '+msg);
 ${pages}
 ${settingsPage}
 ${customPages}
-${lockOn ? LOCK_CORE_SCRIPT + LOCK_OVERLAY : ''}
-${design.lockscreen?.enabled && !lockOn ? `<div id="lockscreen"><div class="lock-time" data-widget-clock>--:--</div>
-<div class="muted" data-widget-date></div><div class="hero-name">${esc(r.name)}</div>
-<button type="button" class="primary-btn" onclick="document.getElementById('lockscreen').hidden=true">轻点解锁</button></div>` : ''}
+${lockOn ? LOCK_CORE_SCRIPT + LOCK_OVERLAY.replace('__PF_LOCK_STYLE__',esc(lockStyle)).replace('<!-- pf-lock-scene -->',()=>lockVisual) : ''}
+${design.lockscreen?.enabled ? `<div id="lockscreen" class="pf-visual-lock" data-pf-lock="visual" data-lock-style="${esc(lockStyle)}">${lockVisual}
+<button type="button" class="primary-btn pf-lock-action" onclick="document.getElementById('lockscreen').hidden=true">轻点解锁</button>
+<a href="#rescue" class="pf-lock-rescue" onclick="event.preventDefault();pfOpenRescue()">备份救急</a></div><script>if(window.genLock?.hasPin()||window.pfSafeMode||location.hash==='#rescue')document.getElementById('lockscreen').hidden=true;</script>` : ''}
 <div id="toast" role="status"></div>
-<div id="rescue" hidden role="dialog" aria-label="备份与迁移">
-  <div class="rescue-body"><button class="ghost-btn" onclick="if(location.hash==='#rescue')location.hash='';this.closest('#rescue').hidden=true">‹ 返回</button>
-  <h2 title="成品小手机内部的数据互通入口">数据迁移与备份</h2>
-  <p class="muted"><b>先认清两个手机：</b>你现在打开的是「掌间造物生成的小手机」（生成版）。「小手机（p-ent-phone）」是安染独立开发的另一个项目，并不是掌间造物的旧版本。只玩生成版，不需要安装小手机（p-ent-phone）。</p>
-  <p id="rescue-msg" role="status"></p>
-  <div class="app"><b>导入到生成版</b><p class="muted">恢复生成版：选择「掌间造物-私人备份.json」。从小手机（p-ent-phone）搬数据：先在小手机（p-ent-phone）导出普通未加密 JSON 备份，再选择该文件。也支持兼容记忆包和工坊包。先核对预览再确认，保留导入前备份。</p>
-  <label class="primary-btn file-btn">选择 JSON 文件<input type="file" accept=".json,application/json" hidden onchange="genRescueImport(this)"></label></div>
-  <div class="app"><b>备份生成版（最常用）</b><p class="muted">导出本机话题、应用和桌面数据。该文件用于掌间造物生成的小手机恢复，不直接给小手机（p-ent-phone）使用。私人备份请勿分享，API 密钥和 PIN 需重新设置。</p>
-  <button class="ghost-btn" onclick="genRescueExport()">导出掌间造物备份</button>
-  ${modules.includes('memory-engine')?`<button class="ghost-btn" onclick="genDownload('全部话题记忆.json',pfMemoryPack(false))">导出全部话题记忆</button>`:''}</div>
-  <div class="app"><b>生成版 → 小手机（p-ent-phone）</b><p class="muted">仅希望向另一个项目回传数据时使用。① 在小手机（p-ent-phone）导出最新的普通未加密 JSON 备份。② 点击下方按钮选择此文件，生成回传文件 pent_backup_pocketforge.json。③ 去小手机（p-ent-phone）的备份恢复导入生成的回传文件。仅追加匹配话题的新文字消息、记忆、待办及备忘；恢复会替换有变化的分区，同编号修改不回传。请保留完整最新备份。不是完整兼容。</p>
-  <label class="ghost-btn file-btn">生成回传文件（选小手机 p-ent-phone 最新备份）<input type="file" accept=".json,application/json" hidden onchange="genRescueExportPent(this)"></label></div>
-  <div class="btn-row"><button type="button" class="ghost-btn" onclick="location.hash='';location.reload()">重启</button>
-  ${lockOn?`<button type="button" class="ghost-btn" onclick="if(confirm('清除本机锁屏密码？'))genRescueClearPin()">清除锁屏密码</button>`:''}</div></div></div>
+
 <script>
 document.querySelectorAll('[data-requires]').forEach(el=>{el.hidden=!__GEN_FEATURES__.includes(el.dataset.requires)});
 window.genOpen=function(id){
@@ -641,11 +654,13 @@ window.genOpen=function(id){
   if(id!=='chat-core'&&window.pfStopVoice)window.pfStopVoice();
   if(id==='worldbook-app'&&window.pfRefreshWorld)pfRefreshWorld();
   if(id==='memory-engine'&&window.pfRefreshMem)pfRefreshMem();
+  if(id==='album'&&window.pfRefreshAlbum)pfRefreshAlbum();
+  if(id==='lockscreen-pin'&&window.pfRefreshPinSettings)pfRefreshPinSettings();
   if(id==='chat-core'&&window.__genOnSettings)setTimeout(window.__genOnSettings,0);
   target.scrollTop=0;document.getElementById('home').hidden=true;
   document.querySelectorAll('.page').forEach(function(p){p.hidden=p.id!=='page-'+id;});
-  document.documentElement.scrollTop=0;PFHost.show(id);}
-window.genHome=function(){if(window.pfDeskExit)pfDeskExit();if(window.pfStopVoice)window.pfStopVoice();PFHost.close();document.getElementById('home').hidden=false;
+  document.documentElement.scrollTop=0;PFHost.show(id);window.PocketSurfaces?.enter(id);}
+window.genHome=function(){window.PocketSurfaces?.leave();if(window.pfDeskExit)pfDeskExit();if(window.pfStopVoice)window.pfStopVoice();PFHost.close();document.getElementById('home').hidden=false;
   document.querySelectorAll('.page').forEach(function(p){p.hidden=true;});document.documentElement.scrollTop=0;}
 document.addEventListener('click',function(ev){
   var open=ev.target.closest('[data-open]');
@@ -656,23 +671,14 @@ function genTick(){var n=new Date();
   var a=document.getElementById('hero-time');if(a)a.textContent=hm;
   var b=document.getElementById('status-time');if(b)b.textContent=hm;
   var c=document.getElementById('hero-date');
-  if(c)c.textContent=n.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});}
+  if(c)c.textContent=n.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'});
+  document.querySelectorAll('[data-pf-lock] [data-widget-clock]').forEach(el=>el.textContent=hm);document.querySelectorAll('[data-pf-lock] [data-widget-date]').forEach(el=>el.textContent=n.toLocaleDateString('zh-CN',{month:'long',day:'numeric',weekday:'long'}));}
 genTick();setInterval(genTick,10000);
 document.querySelectorAll('[data-widget-clock]').forEach(function(el){el.textContent=document.getElementById('hero-time').textContent;});
 document.querySelectorAll('[data-widget-date]').forEach(function(el){el.textContent=document.getElementById('hero-date').textContent;});
 document.querySelectorAll('[data-widget-note]').forEach(function(el){var k='gen_widget_'+el.getAttribute('data-widget-note');
   el.value=pfDB.getItem(k)||'';el.addEventListener('input',function(){pfDB.setItem(k,el.value);});});
-function genChecksum(str){var h1=0x811c9dc5,h2=0x01000193;
-  for(var i=0;i<str.length;i++){h1=Math.imul(h1^str.charCodeAt(i),0x01000193)>>>0;
-    h2=(Math.imul(h2,31)+str.charCodeAt(i))>>>0;}
-  return h1.toString(16)+'-'+h2.toString(16)+'-'+str.length;}
-function genCustomChecksum(str){var h=2166136261;
-  for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619);}
-  return (h>>>0).toString(16);}
-${transferScript}
 ${interactions}
-function genRescueClearPin(){pfDB.removeItem('gen_lock_pin');
-  document.getElementById('rescue-msg').textContent='锁屏密码已清除,点重启后直接进入。其他数据未动。';}
 // 0.7.2: 横向位移用合成层 transform + rAF；纵向交给每页原生滚动。统一页码、点击、键盘与分类。
 (function(){
 var deskPagesEl=document.querySelector('.desk-pages:not(.mode-scroll)');
@@ -792,8 +798,9 @@ window.pfDeskPageGo=go;window.pfDeskActivePage=()=>active;window.pfDeskCancelSwi
 renderPage(0);place(0,false);
 })();
 ${deskEditScript}
-function showRescue(){if(location.hash==='#rescue')document.getElementById('rescue').hidden=false;}
-window.addEventListener('hashchange',showRescue);showRescue();
+${surfaces}
+PocketSurfaces.install();
+window.pfBooted=true;if(location.hash==='#rescue')pfOpenRescue(true);
 </script>
 <!-- 再编辑:成品内嵌创作配方(功能/样子/布局,不含 Key 与私人数据),在掌间造物导入此 HTML 即可继续编辑 -->
 <script type="application/json" id="pf-recipe">${JSON.stringify(wrapRecipe(r)).replace(/</g, '\\u003c')}</script>

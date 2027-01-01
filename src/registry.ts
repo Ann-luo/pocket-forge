@@ -1,7 +1,7 @@
 import { WORLDBOOK_RUNTIME } from './builtin/worldbook';
 import { modules as extramodules } from './extensions.generated';
 import type { ModuleManifest } from './types';
-import { CALC_RUNTIME, CHAT_RUNTIME, CLOCK_RUNTIME, CALENDAR_RUNTIME, MEMO_RUNTIME, MEMORY_RUNTIME, TODO_RUNTIME, LOCK_RUNTIME, MUSIC_RUNTIME, ALBUM_RUNTIME, FORUM_RUNTIME, WORKSHOP_RUNTIME } from './runtime';
+import { CALC_RUNTIME, CHAT_RUNTIME, CLOCK_RUNTIME, CALENDAR_RUNTIME, MEMO_RUNTIME, MEMORY_RUNTIME, TODO_RUNTIME, LOCK_RUNTIME, MUSIC_RUNTIME, ALBUM_RUNTIME, CAMERA_RUNTIME, FORUM_RUNTIME, WORKSHOP_RUNTIME } from './runtime';
 // 模块注册表:阶段1第一梯队+聊天核心已接入成熟运行时(见 runtime.ts);
 // source 标注本体来源与接入状态,
 // 未接入模块不得出现在可选清单里冒充已实现(available=false 的只登记不展示)。
@@ -53,7 +53,8 @@ export const REGISTRY: RegistryEntry[] = [
    source:'阶段4接入:导入/直链播放+一起听子功能(本体 playlist 形态);平台链接跳转播放', runtime:MUSIC_RUNTIME },
  { id:'album', iconName:'image', name:'相册', icon:'🖼️', layer:'L2-experience', version:'0.5.0', requires:['core-platform'], optional:[],
    dataKeys:['gen_album'], cost:'free', defaultOn:false, removable:true, available:true,
-   source:'阶段4接入:导入压缩本地保存查看删除(本体相册轻量版)', runtime:ALBUM_RUNTIME },
+   source:'本地相册、相机联动、多选和独立备份恢复', runtime:ALBUM_RUNTIME },
+ { id:'camera', iconName:'camera', name:'相机', icon:'📷', layer:'L2-experience', version:'0.8.1', requires:['album'], optional:[], dataKeys:[], cost:'free', defaultOn:false, removable:true, available:true, source:'设备相机拍摄并保存至生成版相册', runtime:CAMERA_RUNTIME },
  { id:'forum', iconName:'chat', name:'论坛', icon:'💬', layer:'L2-experience', version:'0.5.0', requires:['identity-engine'], optional:['ai-engine'],
    dataKeys:['gen_forum'], cost:'free', defaultOn:false, removable:true, available:true,
    source:'阶段4接入:本地发帖回复(本体论坛轻量版);AI 帖子后续', runtime:FORUM_RUNTIME },

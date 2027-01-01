@@ -18,6 +18,8 @@ export function validateRecipe(r: Recipe): ValidationIssue[] {
   const out: ValidationIssue[] = [];
   if (!r || r.schemaVersion !== 1) out.push({ level:'error', code:'schema', message:'schemaVersion 必须为 1' });
   if (!r?.name?.trim()) out.push({ level:'error', code:'name', message:'小手机要有名字' });
+  if(r?.appStyle!==undefined&&!['illustrated','paper','quiet'].includes(r.appStyle))
+    out.push({level:'error',code:'appStyle',message:'未知的应用内页风格'});
   scanSecrets(r, 'recipe', out);
   for(const item of [...r.layout||[],...r.components||[]])
     if(item.size!==undefined&&!['S','M','L','XL'].includes(item.size))out.push({level:'error',code:'invalid-size',message:'图标或组件尺寸错误'});

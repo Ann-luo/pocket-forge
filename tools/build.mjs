@@ -33,6 +33,7 @@ const editorJs = readFileSync(root + 'dist/editor.js', 'utf8')
   .replace(/<!--/g, '<\\!--').replace(/<(\/?script)/g, '<\\$1');
 // 用函数式 replacer,避免 JS 里的 $& 等被当替换模式
 const html = readFileSync(root + 'index.html', 'utf8')
+  .replace('<!-- studio -->', () => '<style>'+readFileSync(root+'src/editor/studio.css','utf8')+'</style>')
   .replace('<script src="dist/editor.js"></script>', () => '<script>' + editorJs + '</script>');
 writeFileSync(root + 'dist/generator.html', html);
 console.log('BUILD_OK generator.html', html.length, 'bytes');

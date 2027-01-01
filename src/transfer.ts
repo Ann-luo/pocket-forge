@@ -2,11 +2,11 @@
 export const storageScript = String.raw`
 var pfDB=(function(){
   var store,prefix=window.__pfSpace||'';
-  try{store=window.localStorage;store.getItem('pf_test');}
-  catch(e){var m=new Map();store={get length(){return m.size},key:i=>Array.from(m.keys())[i],getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};
-    setTimeout(()=>genToast('浏览器禁用了存储，关闭前请导出备份'),500);}
+  try{store=window.localStorage;store.getItem('pf_test');window.pfStorageAvailable=true;}
+  catch(e){window.pfStorageAvailable=false;var m=new Map();store={get length(){return m.size},key:i=>Array.from(m.keys())[i],getItem:k=>m.get(k)||null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)};
+    setTimeout(()=>window.genToast?.('浏览器禁用了存储，请勿关闭或清理现有数据'),500);}
   function keys(){return Array.from({length:store.length},(_,i)=>store.key(i)).filter(k=>k&&k.startsWith(prefix)).map(k=>k.slice(prefix.length));}
-  return {getItem:k=>store.getItem(prefix+k),setItem:(k,v)=>store.setItem(prefix+k,v),removeItem:k=>store.removeItem(prefix+k),keys};
+  return {getItem:k=>store.getItem(prefix+k),setItem:(k,v)=>{store.setItem(prefix+k,v);try{window.PocketSurfaces?.changed(k)}catch(e){}},removeItem:k=>{store.removeItem(prefix+k);try{window.PocketSurfaces?.changed(k)}catch(e){}},keys};
 })();
 function pfRead(k,fallback){try{return JSON.parse(pfDB.getItem(k)||'null')??fallback}catch(e){return fallback}}
 var pfDefault='pocketforge::default';
@@ -57,10 +57,11 @@ function genCollect(){var data={};for(var k of pfDB.keys())if(genSafeKey(k)){
   }
   return data}
 function genDownload(name,obj){var txt=JSON.stringify(obj,null,2);
-  if(window.PentNative&&PentNative.saveTextFile&&PentNative.saveTextFile(window.__pentBridgeToken||'',name,'application/json',txt))return;
+  var token=window.__pentBridgeToken||'';try{token=parent.__pentBridgeToken||token}catch(e){}
+  if(window.PentNative&&PentNative.saveTextFile){if(!PentNative.saveTextFile(token,name,'application/json',txt))throw Error('系统保存失败');return;}
   var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type:'application/json'}));a.download=name;
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
-function genRescueExport(){var data=genCollect();genDownload('掌间造物-私人备份.json',{kind:'pocketforge-backup',version:1,checksum:genChecksum(JSON.stringify(data)),data})}
+function genRescueExport(){if(window.pfStorageAvailable===false)throw Error('本地存储无法读取，不能导出空备份');var data=genCollect();genDownload('掌间造物-私人备份.json',{kind:'pocketforge-backup',version:1,checksum:genChecksum(JSON.stringify(data)),data})}
 function pfCheckBase(d){
   if(!d||![1,2,3].includes(d.v??1)||!(d.ls||d.idb)||d.encrypted)throw Error('请在小手机（p-ent-phone）导出普通未加密 JSON 备份，再选择该文件。加密备份请先在小手机（p-ent-phone）恢复。');
   var ls=d.ls||{},idb=d.idb||{};
@@ -135,6 +136,7 @@ function genStageImport(raw){
           if(root==='gen_forum'&&arr.some(x=>x.replies&&!Array.isArray(x.replies)))throw Error('回帖格式错误')
         }
       }
+      if(root==='gen_card'){var card=JSON.parse(v);if(!pfObject(card)||typeof card.name!=='string'||typeof card.signature!=='string'||card.name.length>28||card.signature.length>80)throw Error('个人名片格式错误');v=JSON.stringify({name:card.name,signature:card.signature})}
       if(root==='gen_topics'){var meta=JSON.parse(v);if(!pfObject(meta))throw Error('话题信息无效');for(var c in meta){pfConv(c);if(!meta[c]?.room||!meta[c]?.topic)throw Error('话题信息缺失')}}
       if(['gen_settings','gen_calendar_notes'].includes(root)&&!pfObject(JSON.parse(v)))throw Error('设置格式错误');
       if(root==='gen_settings'){
@@ -146,7 +148,7 @@ function genStageImport(raw){
       if(root.startsWith('gen_app_')){
         var rec=JSON.parse(v);
         if(!pfObject(rec)||!Number.isInteger(rec.v)||rec.v<1||!('data'in rec))throw Error('应用存档格式错误');
-        PFHost.check(root,rec)
+        if(!window.PFHost)throw Error("扩展应用尚未初始化，请先安全模式重启后恢复此备份");PFHost.check(root,rec)
       }
       staged[k]=v;
     }
@@ -189,12 +191,12 @@ function genStageImport(raw){
 }
 function genRescueImport(input,statusId){
   var f=input.files?.[0],el=document.getElementById(statusId||'rescue-msg');if(!f)return;
-  input.value='';if(f.size>32*1024*1024){el.textContent='文件超过 32 MB，请分开导入';return}
+  input.value='';if(window.pfStorageAvailable===false){el.textContent='本地存储不可用，未导入。';return}if(f.size>32*1024*1024){el.textContent='文件超过 32 MB，请分开导入';return}
   f.text().then(txt=>{
     var {staged,notes,isPF}=genStageImport(JSON.parse(txt));
     if(!Object.keys(staged).length){el.textContent=notes.join(' ')+' 没有新内容。';return}
     if(!confirm(notes.join('\n')+'\n确认导入并重新打开？')){el.textContent='已取消，数据未改动。';return}
-    pfCommit(staged);location.hash='';location.reload()
+    pfCommit(staged);if(window.pfRescueRestart)pfRescueRestart();else{location.hash='';location.reload()}
   }).catch(e=>el.textContent='导入失败，未写入。'+e.message)
 }
 function pfReturn(base){

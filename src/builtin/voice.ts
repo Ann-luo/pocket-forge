@@ -39,7 +39,7 @@ async function speak(t,force){
 }
 var micState='idle',micEpoch=0,micRec=null,micStream=null,micSR=null,micTimer=null,micCtl=null,micButton=document.getElementById('chat-voice-btn');
 function micLabel(state){micState=state;var busy=state!=='idle';
-  micButton.textContent=state==='recording'||state==='listening'?'⏹':busy?'…':'🎤';micButton.setAttribute('aria-label',state==='recording'||state==='listening'?'停止语音输入':busy?'处理中':'语音输入');micButton.setAttribute('aria-pressed',busy?'true':'false')}
+  micButton.textContent=state==='recording'||state==='listening'?'⏹':busy?'…':'🎤';if(!busy&&micButton.dataset.idleIcon)micButton.innerHTML=micButton.dataset.idleIcon;micButton.setAttribute('aria-label',state==='recording'||state==='listening'?'停止语音输入':busy?'处理中':'语音输入');micButton.setAttribute('aria-pressed',busy?'true':'false')}
 function releaseMic(){clearTimeout(micTimer);micTimer=null;if(micStream){micStream.getTracks().forEach(function(t){t.stop()});micStream=null}}
 function cancelMic(){micEpoch++;if(micSR){try{micSR.abort()}catch(e){}micSR=null}
   if(micRec){var r=micRec;micRec=null;try{if(r.state!=='inactive')r.stop()}catch(e){}}
@@ -50,7 +50,7 @@ function micError(e){var err=e&&e.name||e;
   if(err==='network')return '系统语音识别网络不可用，可改为识别 API 或键盘语音输入';
   return '语音输入失败，可在设置里切换方式（'+String(err||'未知错误')+'）';
 }
-function fillVoice(t){if(t){inp.value+=(inp.value?' ':'')+String(t).trim();genToast('已填入输入框，请确认文字后再发送')}}
+function fillVoice(t){if(t){inp.value+=(inp.value?' ':'')+String(t).trim();saveDraft();genToast('已填入输入框，请确认文字后再发送')}}
 async function startMic(){
   if(micState==='recording'){if(micRec&&micRec.state==='recording')micRec.stop();return}
   if(micState==='listening'){if(micSR)try{micSR.stop()}catch(e){cancelMic()}return}

@@ -84,7 +84,7 @@ dom2.window.localStorage.setItem('gen_memos', '[{"id":"m1","t":"重要","b":"别
 dom2.window.genRescueClearPin();
 ok('救急清除PIN', dom2.window.localStorage.getItem('gen_lock_pin') === null);
 ok('救急清除不动数据', (dom2.window.localStorage.getItem('gen_memos') || '').includes('别删'));
-ok('救急页在锁屏之上', html.indexOf('id="rescue"') > html.indexOf('id="pinlock"')
+ok('救急页在锁屏之上', html.indexOf('id="rescue"') < html.indexOf('id="pinlock"')
   && html.includes('z-index:300') && html.includes('z-index:260'));
 ok('锁屏有忘密码救急入口', html.includes('pin-forgot') && html.includes('不会锁死'));
 

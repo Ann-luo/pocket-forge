@@ -1,0 +1,298 @@
+npm warn Unknown env config "http-proxy". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.
+
+> pocket-forge@0.8.2 test
+> node tools/build.mjs && node tools/test.mjs
+
+ART_OK 6 images
+CATALOG_OK 18 modules 14 features 28 settings
+BUILD_OK generator.html 1031178 bytes
+PASS 每个启用 App、自定义页、组件与设置恰好出现一次
+PASS 大积木按列宽占位且每页行数不溢出
+PASS 独立密度、组件移动、自动续页、空白页保留
+PASS 固定自动页、全部项目仍只出现一次
+PASS 三模式嵌入原配方，导出可再编辑且保持每页参数
+PASS 旧配方无组件分页字段仍不丢组件
+PASS 重复组件归属与非法独立密度拒绝
+PASS 分类模式自动分组，空白页不被删除
+PASS 舒适档兼容旧容量但保留窄布局的较小值
+9/9 PASS (desktop planner)
+PASS 无记忆子开关
+PASS 无低中高档位设置
+PASS 旧子开关并入一个模块开关
+PASS 旧配方校验不报错
+PASS 成品无档位无子开关
+PASS 统一名称记忆宫殿
+PASS 完整功能常开入包
+PASS 生成器只有一个记忆宫殿开关文案
+PASS 新增完整字段落盘
+PASS 钉选双写兼容
+PASS 未解决状态
+PASS 试召回得分构成
+PASS 做梦整理
+PASS 星图视图
+PASS 日历视图
+PASS 时间线视图
+
+16/16 PASS
+PASS 舒适每页5压过旧容量拆页
+PASS 桌面标记忆宫殿不标记忆
+PASS 设置说明书标记忆宫殿
+PASS 真机拖拽翻页兜底
+PASS 选功能标记忆宫殿
+
+5/5 PASS
+PASS swipe 真分页:每页<=rows*cols=16 且不止一页或恰满
+PASS grid 轨道 minmax(0,1fr) 可收缩
+PASS swipe 页宽锁定100%+min-width:0
+PASS 无负边距撑宽
+PASS body 横向溢出裁剪
+PASS 图标宽度不超过轨道
+PASS XL积木不造隐式列
+PASS 标准4x4每页16
+PASS 紧凑改2行x4列每页8分页变多
+PASS perPage大但rows小仍按rows*cols
+PASS 分类分页同样不超每页容量
+PASS 单页滚动无横向分页容器
+PASS 正文对比度自动>=4.5
+PASS 次要文字对比度自动>=4.5
+PASS 按钮文字对比度自动>=4.5
+PASS 时钟色对比度自动>=4.5
+PASS 图标线条对比度自动>=3
+PASS 铅笔按钮独立类+深色字
+PASS 灵感卡不再覆盖 mini-btn
+PASS 铅笔面板卡内展开
+PASS 编辑器对比度默认自动文案
+
+21/21 PASS
+PASS 舒适每页5真分页
+PASS 桌面一屏不上下拉
+PASS 网格行数撑满一屏
+PASS App页独立滚动
+PASS 聊天整屏输入贴底
+PASS 每个App有data-app精修钩子
+PASS 成品说明书含已选功能与声明
+PASS 成品救急双格式兼容
+PASS 预览等比例手机框
+PASS 列表与桌面密度分开标注
+PASS 每页5不吸附代码
+PASS 新手引导可跳过重看
+PASS 生成器说明书每功能
+PASS 配方信封往返无损
+PASS 配方篡改整份拒绝
+PASS 旧裸配方兼容
+PASS 导出pent工坊包v2校验
+PASS pent工坊包导入不丢
+PASS pent工坊包篡改拒绝
+PASS pent记忆包导入
+PASS pent记忆裸数组兼容
+PASS pent全量备份校验
+PASS pent备份篡改拒绝
+PASS 记忆给API默认关且需用户开
+PASS 记忆宫殿完整常开不分档
+
+25/25 PASS
+PASS #home 纵向 flex 不横排挤压
+PASS 无孤儿 flex-direction 声明
+PASS 状态栏文字不竖排
+PASS 页名不竖排
+PASS 时钟插画格不挤压
+PASS 桌面一屏分页保留
+PASS 预览成品固定390x844渲染
+PASS 预览整体缩放进框
+PASS 手机框等比例
+PASS 导出页分组带说明
+PASS 工坊包降高级兼容折叠
+PASS 成品HTML内嵌配方可再编辑
+PASS 导入入口收HTML成品
+PASS 导出说明不含Key
+PASS 说明书默认折叠不堆
+PASS 记忆双向自家格式
+PASS 记忆导入校验合并去重
+PASS 导出不含Key配置
+PASS 未装功能明说保留不丢
+PASS 成品内部互通入口说明
+PASS 生成器成品区分说明书
+
+21/21 PASS
+FRAMEWORK_OK 1 extensions, storage, lifecycle, migration, rollback
+PASS 默认不选锁屏密码
+PASS 选了带设置页与锁屏层
+PASS 配方本身不含PIN
+PASS 配方往返模块保留
+PASS 旧配方兼容打包
+PASS 配方塞pin被拒
+PASS 配方塞passcode被拒
+PASS 主题导入保留锁屏模块
+PASS SHA256向量
+PASS 未设密码不锁
+PASS 密码已设置
+PASS 明文不落盘只存哈希
+PASS 正确密码通过错误拒绝
+PASS 立即锁定显示锁屏
+PASS 输错不解锁有提示
+PASS 输对解锁
+PASS 旧密码错不能改
+PASS 验旧后改成功
+PASS 救急清除PIN
+PASS 救急清除不动数据
+PASS 救急页在锁屏之上
+PASS 锁屏有忘密码救急入口
+PASS 救急导出排除PIN
+PASS 恢复备份数据生效
+PASS 恢复不冲现有PIN
+PASS 伪造PIN注入被拒
+PASS 删密码验旧失败保留
+PASS 验旧后删除成功
+PASS 太短密码被拒
+
+29/29 PASS
+PASS 确定性打包逐字一致
+PASS 成品含救急页与授权声明
+PASS 成品含所选模块不含未选
+PASS 依赖自动补齐
+PASS 可选缺失显式降级
+PASS 配方含Key被拒
+PASS 未接入模块不可选
+PASS 自定义App注入代码被拒
+PASS 低对比度警告
+PASS AI Diff白名单+底线不可删
+PASS 预设/空白配方含系统底线已开启
+PASS 选功能开关无禁用态误导
+
+12/12 PASS
+PASS 主题 樱桃汽水 插画内嵌+装饰
+PASS 主题 樱桃汽水 对比度>=4.5
+PASS 主题 月夜星尘 插画内嵌+装饰
+PASS 主题 月夜星尘 对比度>=4.5
+PASS 主题 抹茶奶盖 插画内嵌+装饰
+PASS 主题 抹茶奶盖 对比度>=4.5
+PASS 主题 像素王宫 插画内嵌+装饰
+PASS 主题 像素王宫 对比度>=4.5
+PASS 主题 雾蓝海盐 插画内嵌+装饰
+PASS 主题 雾蓝海盐 对比度>=4.5
+PASS 浅色按钮文字自动修正
+PASS 浅色正文自动修正
+PASS fixContrast 已达标不乱改
+PASS 阶段0旧配方可打包且补完整主题
+PASS 积木桌面+Dock+宽积木
+PASS 成品不含未选模块页
+PASS 非 http 链接被拦截
+PASS javascript: 链接配方被拒
+PASS 点桌面图标打开计算器
+PASS 计算器 1+2=3 真按键
+PASS 计算器 (2+3)×4=20
+PASS 计算器历史落盘
+PASS 安全求值口径 %
+PASS 返回桌面
+PASS 聊天发送出气泡
+PASS AI 设置入口可见(统一设置)
+PASS 备忘新建落盘
+PASS 日历月格渲染
+PASS 日历备注落盘
+PASS 自定义计数器真计数
+PASS 时钟秒表页签切换
+
+31/31 PASS
+PASS 布局 积木桌面 结构标记+功能在
+PASS 布局 经典图标网格 结构标记+功能在
+PASS 布局 卡片布局 结构标记+功能在
+PASS 布局 极简布局 结构标记+功能在
+PASS 布局 列表布局 结构标记+功能在
+PASS 极简布局无Dock
+PASS 积木布局有Dock
+PASS 空白模式无预设装饰
+PASS 快速模式官方预设
+PASS 混搭只换配色维度
+PASS 混搭成品用月夜底色
+PASS 独立维度全部生效
+PASS 壁纸与图标素材内嵌
+PASS 非法素材被拒
+PASS 缺失素材引用被拒
+PASS 未知布局被拒
+PASS 桌面组件渲染
+PASS 主题配方往返
+PASS 假主题配方被拒
+PASS AI配方Diff布局/维度/组件
+PASS AI注入代码被拦
+PASS AI未知维度被拒
+PASS 布局库可扩展注册
+PASS 卡片布局打开计算器
+PASS 卡片布局计算器1+2=3
+PASS 锁屏轻点解锁
+PASS 阶段1旧配方兼容
+
+27/27 PASS
+PASS 灵感库>=18套多感觉
+PASS 每套灵感对比度>=4.5
+PASS 每套灵感可打包无校验错误
+PASS 灵感不局限五主题
+PASS 智能搭配同种子可复现
+PASS 智能搭配换种子有变化
+PASS 智能搭配结果可打包
+PASS 锁定配色不换
+PASS 锁定布局不换
+PASS 锁定说明写清保留项
+PASS 换一组4候选
+PASS 候选互不相同
+PASS 按感觉换一组
+PASS 说感觉匹配治愈粉
+PASS 说感觉匹配酷
+PASS 听不懂也给搭配并说明
+PASS 说感觉结果可打包
+PASS 参考图取色对比度达标
+PASS 参考图配色可打包
+PASS 空参考图被拒
+PASS AI请求含白名单与参考图说明
+PASS AI配方解析
+PASS AI注入被拒
+PASS AI未知操作被拒
+PASS 记忆待办进成品
+PASS 记忆新增落盘
+PASS 记忆钉选
+PASS 待办新增落盘
+PASS 待办勾选完成
+PASS 聊天注入钉选记忆
+
+30/30 PASS
+PASS 子功能补齐 AI/记忆模块并解释
+PASS 取消模块同步移除子功能
+PASS 未接入子功能被拒
+PASS 未知子功能被拒
+PASS 未选 AI 不出现 AI 设置
+PASS 隐藏可选设置仍带默认值
+PASS 子功能设置随子功能出现
+PASS 隐藏必填设置被拒
+PASS 三套功能预设齐全
+PASS 成品含统一设置入口与页
+PASS 成品含三格式 AI 与连接测试
+PASS 成品含所选子功能不含未选
+PASS 未选子功能不注入
+PASS 音乐相册论坛工坊运行时入包
+PASS Key 不进配方成品默认值
+PASS 桌面分页模式 scroll
+PASS 桌面分页模式 swipe
+PASS 桌面分页模式 category
+PASS 桌面密度越界被拒
+PASS 应用重复分页被拒
+PASS 阶段4确定性打包
+PASS 旧配方兼容打包
+PASS 编辑器含预设子功能设置显隐
+PASS 编辑器列表分页密度可选
+PASS 编辑器桌面分页密度
+PASS 图标改名形状颜色同步成品
+PASS 图标非法颜色被拒
+PASS 编辑器长按编辑图标
+PASS 成品脚本语法全通
+
+29/29 PASS
+PASS 三个名称、双向迁移流程、生成版独立备份和记忆互通说明清晰
+PASS 语音密钥不能进入配方 ttsKey
+PASS 语音密钥不能进入配方 stt_key
+PASS 三套功能预设支持可选 AI 和语音
+PASS 语音核心设置不可被意外隐藏
+PASS 真实成品设置与备份密钥隔离
+npm notice
+npm notice New major version of npm available! 11.21.3 -> 12.2.3
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+npm notice To update run: npm install -g npm@12.2.3
+npm notice

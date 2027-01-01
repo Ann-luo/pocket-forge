@@ -1,0 +1,7 @@
+PASS cherry 320 主题锁屏、时间、设置大横幅、救急返回
+PASS moonlight 390 主题锁屏、时间、设置大横幅、救急返回
+PASS matcha 430 主题锁屏、时间、设置大横幅、救急返回
+PASS pixel 390 主题锁屏、时间、设置大横幅、救急返回
+PASS mist 320 主题锁屏、时间、设置大横幅、救急返回
+PASS 直达 #rescue、锁屏返回仍需 PIN、备份排除 Key/PIN、两种重启与退出安全模式、清 PIN、恢复
+PASS 去掉主界面所有脚本和 DOM，#rescue 仍独立读取和导出备份

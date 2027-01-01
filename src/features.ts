@@ -144,6 +144,6 @@ export const FEATURE_PRESETS: FeaturePreset[] = [
     modules:['core-platform','identity-engine','ai-engine','chat-core','worldbook-app','memory-engine','todo','memo','calendar','clock'],
     features:['chat-emoji','chat-quote','chat-regen','chat-proactive','chat-voice','worldbook'] },
   { id:'full-fun', name:'完整娱乐版', desc:'音乐相册论坛工坊全开,热热闹闹',
-    modules:['core-platform','identity-engine','ai-engine','chat-core','worldbook-app','memory-engine','todo','memo','calendar','clock','calculator','music','album','forum','workshop'],
+    modules:['core-platform','identity-engine','ai-engine','chat-core','worldbook-app','memory-engine','todo','memo','calendar','clock','calculator','music','album','camera','forum','workshop'],
     features:['chat-emoji','chat-quote','chat-regen','chat-image','chat-voice','chat-inner','chat-signature','worldbook','music-listen','album-import','forum-post','workshop-templates'] },
 ];

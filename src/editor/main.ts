@@ -1,4 +1,6 @@
-import { createApp, ref, computed, watch, onMounted, nextTick } from 'vue';
+import {VERSION,RELEASE_PAGE,getRelease,releaseResult,updateChannel} from './update';
+import {useProjects} from './projects';
+import { createApp, reactive, ref, computed, watch, onMounted, nextTick } from 'vue';
 import type { Recipe, CustomApp, DesktopGrid, DesktopPage } from '../types';
 import { desktopConfig, desktopItems, planDesktop, pinDesktopPages, normalizedGrid, GRID_FIELDS, DESK_PRESETS, type DeskItem } from '../desktop';
 import { REGISTRY } from '../registry';
@@ -63,7 +65,8 @@ const DESCS: Record<string, string> = {
   'todo': '待办清单,勾掉一件少一件',
   'lockscreen-pin': '可选数字密码锁,只存哈希不进配方/备份,忘密码救急页可清除',
   'music': '导入/直链播放,一起听子功能可选',
-  'album': '导入照片本地保存查看',
+  'album': '本地相册，多选、导入导出与拍照',
+  'camera': '打开系统相机并保存到相册',
   'forum': '本地发帖回复',
   'workshop': '模板造自己的小页,不运行代码',
 };
@@ -98,6 +101,15 @@ createApp({
       msg.value = s; clearTimeout(msgTimer);
       msgTimer = setTimeout(() => { msg.value = ''; }, 3200);
     };
+    const updateText=ref('尚未检查更新'), updateLink=ref(''), updateBusy=ref(false), updateAuto=ref(pref('pf_update_auto')!=='off'), updateType=ref<'test'|'release'|'html'>('html');
+    watch(updateAuto,v=>persist('pf_update_auto',v?'on':'off'));
+    async function checkUpdates(manual=true){
+      if(updateBusy.value)return;updateType.value=updateChannel();updateBusy.value=true;updateText.value='正在读取 GitHub 正式发布版本…';updateLink.value='';
+      try{const result=releaseResult(await getRelease(),updateType.value);updateText.value=result.message;updateLink.value=result.asset||'';persist('pf_update_last',String(Date.now()));if(result.available&&manual)toast(result.message)}
+      catch(e){updateText.value='检查失败：'+(e instanceof Error?e.message:String(e))+'。可手动打开发布页。'}
+      finally{updateBusy.value=false}
+    }
+    onMounted(()=>setTimeout(()=>{updateType.value=updateChannel();if(updateAuto.value&&Date.now()-Number(pref('pf_update_last')||0)>86400000)void checkUpdates(false)},1800));
     const available = REGISTRY.filter(m => m.available);
     const issues = computed(() => validateRecipe(recipe.value));
     const resolved = computed(() => resolveModules(recipe.value.modules));
@@ -401,7 +413,7 @@ createApp({
     };
     const inspPreview = (id: string) => previewOf(applyInspiration(recipe.value, id));
     const applyRecipe = (r: Recipe, note: string) => {
-      recipe.value = normalize(r); syncLayout(); toast(note);
+      r.appStyle=recipe.value.appStyle;recipe.value = normalize(r); syncLayout(); toast(note);
     };
     const pickInspiration = (id: string) => {
       const st = INSPIRATIONS.find(x => x.id === id);
@@ -661,7 +673,41 @@ createApp({
       else { guideStep.value = n; tab.value = GUIDE_STEPS[n].tab as never; } };
     const guideSkip = () => { guideStep.value = -1; persist('pf_guide_done','1'); };
     const guideReplay = () => { guideStep.value = 0; tab.value = 'pick'; window.scrollTo(0,0); };
-    return { tab, advanced, recipe, GUIDE_STEPS, guideStep, guideNext, guideSkip, guideReplay,
+    const projects=reactive(useProjects(recipe,r=>{recipe.value=normalize(r);syncLayout();tab.value='pick'},toast));
+    const previewTargets=computed(()=>[
+      ...available.filter(m=>m.runtime&&m.id!=='settings'&&resolved.value.modules.includes(m.id))
+        .map(m=>({id:m.id,name:recipe.value.iconStyles?.[m.id]?.name||m.name})),
+      ...recipe.value.customApps.map(a=>({id:'custom-'+a.id,name:a.name})),
+      {id:'settings',name:'设置'}
+    ]);
+    type Preview=Window & {genHome?:()=>void,genOpen?:(id:string)=>void,pfRescueClose?:()=>void};
+    const previewWindow=()=>document.querySelector<HTMLIFrameElement>('.phone-frame iframe')?.contentWindow as Preview|null;
+    function openPreview(ev:Event){
+      const picker=ev.target as HTMLSelectElement,target=picker.value;
+      picker.selectedIndex=0;
+      const win=previewWindow();
+      if(!win?.genOpen){toast('预览尚未就绪，请检查配方');return}
+      if(target==='home')win.genHome?.();
+      else if(win.document.getElementById('page-'+target))win.genOpen(target);
+      else toast('此模块没有独立页面');
+    }
+    Object.assign(window,{pHandleBack(){
+      if(guideStep.value>=0){guideSkip();return true}
+      if(projects.opened&&tab.value!=='preview'){projects.opened=false;return true}
+      if(tab.value==='preview'){
+        const w=previewWindow();
+        if(w?.document.querySelector('#rescue:not([hidden])')){w.pfRescueClose?.();return true}
+        if(w?.document.querySelector('.page:not([hidden])')){w.genHome?.();return true}
+      }
+      if(tab.value!=='pick'){tab.value='pick';return true}
+      if(window.scrollY>40){window.scrollTo(0,0);return true}
+      return false;
+    }});
+    function goToPart(i:number){
+      const section = document.getElementById('part-'+i);
+      if(section){section.scrollIntoView({block:'start'});section.focus({preventScroll:true})}
+    }
+    return { VERSION,RELEASE_PAGE,updateText,updateLink,updateBusy,updateAuto,updateType,checkUpdates,projects,previewTargets,openPreview,goToPart, tab, advanced, recipe, GUIDE_STEPS, guideStep, guideNext, guideSkip, guideReplay,
       MANUAL_SECTIONS, MODULE_HELP, MAINTENANCE_NOTICE, iconEdit, pressStart, pressEnd, openIconEdit,
       setIconName, setIconShape, setIconColor, restoreIcon, batchIcon,
       batchShape, batchColor, iconEditName, FEATURE_PRESETS, applyPreset, featurePresetStatus, featurePresetName, availableFeatures,
@@ -684,31 +730,57 @@ createApp({
   template: `
   <main :class="'tab-'+tab">
     <header class="hero">
-      <div class="brand">POCKETFORGE　/　0.7.6</div>
-      <h1>掌间造物</h1><p class="slogan">{{ recipe.modules.length }} 个模块 · 将想象装进口袋</p>
-      <svg class="orbit" viewBox="0 0 160 135" aria-hidden="true">
-        <g transform="rotate(17 80 67)"><rect x="52" y="17" width="60" height="103" rx="16" fill="#443483" stroke="#ad9aff" stroke-width="3"/>
-        <rect x="48" y="15" width="60" height="100" rx="15" fill="#e2dcff" stroke="#fff" stroke-width="2"/>
-        <rect x="54" y="21" width="48" height="88" rx="11" fill="#9f87f0"/><path d="M70 25h16M71 105h14" stroke="white" stroke-width="3" stroke-linecap="round"/>
-        <path fill="#fff6ce" d="M78 41Q80 61 98 64Q80 67 78 88Q76 67 58 64Q76 61 78 41"/></g>
-        <path d="M52 65C-61 147 165 77 141 46Q136 39 116 43" fill="none" stroke="#f2e5ff" stroke-width="1.6"/>
-        <circle cx="121" cy="68" r="6" fill="#ffd576"/><circle cx="35" cy="39" r="3" fill="#fff"/>
-        <path fill="#ffe6a1" d="M119 91l3 9 9 3-9 3-3 9-3-9-9-3 9-3z"/></svg>
+      <div class="brand">POCKETFORGE <i></i> {{VERSION}}</div>
+      <h1>{{tab==='theme'?'灵感画室':tab==='export'?'打包作品':'掌间造物'}}</h1>
+      <button v-if="updateLink || updateText.startsWith('发现新正式版本')" type="button" class="ghost-btn" @click="tab='export'">发现新版 · 查看</button><p class="slogan">{{ recipe.theme.name }}　·　{{ recipe.modules.length }} 个模块</p>
+      <svg class="orbit" viewBox="0 0 176 148" aria-hidden="true">
+        <defs>
+          <linearGradient id="pf-shell" x2=".9" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#b9abff"/></linearGradient>
+          <linearGradient id="pf-glaze" x2=".55" y2="1"><stop stop-color="#ffd4c1"/><stop offset=".58" stop-color="#c6a1f9"/><stop offset="1" stop-color="#7766e7"/></linearGradient>
+        </defs>
+        <circle cx="88" cy="78" r="65" fill="#fff" opacity=".07"/>
+        <g transform="rotate(16,89,77)">
+          <rect x="62" y="21" width="66" height="113" rx="17" fill="#55479e" stroke="#9685f2" stroke-width="2"/>
+          <rect x="57" y="17" width="66" height="113" rx="16" fill="url(#pf-shell)" stroke="white"/>
+          <rect x="62" y="22" width="56" height="103" rx="12" fill="url(#pf-glaze)"/>
+          <path fill="#fff" fill-opacity=".32" d="M62 89Q70 68 88 84T118 53V110Q118 125 106 125H74Q62 125 62 112Z"/>
+          <path d="M83 28h14" stroke="#4e3d90" stroke-width="4" stroke-linecap="round"/>
+          <path d="M79 119h22" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+          <path fill="white" d="M90 40Q92 59 109 61Q92 64 90 83Q88 64 71 61Q88 59 90 40"/>
+          <g fill="#fff" opacity=".82"><rect x="68" y="94" rx="4" width="12" height="12"/><rect x="84" y="94" rx="4" width="12" height="12"/><rect x="100" y="94" rx="4" width="12" height="12"/></g>
+        </g>
+        <path d="M51 71C-37 128 84 116 145 69Q185 35 137 44" stroke="#ffe3cc" stroke-width="1.5" fill="none"/>
+        <g transform="translate(25 32) rotate(-12)"><rect width="31" height="31" y="3" rx="9" fill="#9b498e"/><rect width="31" height="31" rx="9" fill="#ff9bb2" stroke="#ffdeeb"/><path fill="white" d="M15 24C-3 12 11 3 15 11C22 1 33 14 15 24"/></g>
+        <g transform="translate(126 86) rotate(12)"><rect y="3" width="32" height="32" rx="10" fill="#357d81"/><rect width="32" height="32" rx="10" fill="#83e7da" stroke="#edffff"/><path fill="#fff" d="M7 11Q7 7 12 7H21Q25 7 25 12V17Q25 21 21 21H15L9 25V21Q7 20 7 17Z"/></g>
+        <path fill="#ffdf95" d="M139 13l3 9 9 3-9 3-3 9-3-9-9-3 9-3ZM32 108l3 8 8 3-8 3-3 8-3-8-8-3 8-3Z"/>
+        <circle cx="23" cy="79" r="3" fill="#fff"/><circle cx="145" cy="69" r="4" fill="#ffbf88"/>
+      </svg>
     </header>
-    <div class="draftbar" v-if="tab!=='preview'"><span>{{draftState}}</span><button :disabled="!history.length" @click="undo">撤销</button><button @click="newDraft">重新开始</button></div>
-    <div class="mode-row" v-if="tab!=='export'"><span class="hint">{{ advanced ? '高级模式已开启' : '打开高级模式，调整布局和细节' }}</span>
+    <div class="draftbar" v-if="tab!=='preview'"><span :class="{failed:draftState.includes('失败')}">{{draftState}}</span><button :disabled="!history.length" @click="undo">撤销</button><button @click="newDraft">重置</button><button class="projects-btn" type="button" :aria-expanded="projects.opened" @click="projects.toggle">作品库</button></div>
+    <section class="project-list card" v-if="projects.opened&&tab!=='preview'">
+      <div class="project-heading"><b>本机作品库</b><button class="chip-btn2 sel" type="button" :disabled="projects.busy" @click="projects.save">＋ 另存方案</button></div>
+      <p class="muted">只保存设计，不含聊天记录。换设备前请导出配方。</p>
+      <div class="project-row" v-for="item in projects.list" :key="item.id">
+        <div><b>{{item.title}}</b><small>{{item.theme}} · {{item.count}} 个模块</small><small>{{new Date(item.at).toLocaleString()}}</small></div>
+        <button class="chip-btn2" :disabled="projects.busy" @click="projects.restore(item.id)">载入</button>
+        <button class="chip-btn2" :disabled="projects.busy" @click="projects.remove(item)">删除</button>
+      </div>
+    </section>
+    <div class="mode-row" v-if="tab==='pick'||tab==='theme'"><b>创作模式</b><span class="hint">高级选项</span>
       <button type="button" class="switch" :class="{on:advanced}" role="switch" :aria-checked="advanced"
         aria-label="高级模式" @click="advanced=!advanced"></button></div>
 
-    <div class="mode-cards" v-if="tab!=='export'">
+    <div class="mode-cards creation" v-if="tab==='pick'||tab==='theme'">
       <button type="button" v-for="m in CREATION_MODES" :key="m.id" class="mode-card"
-        :class="{sel:recipe.creationMode===m.id}" @click="setMode(m.id)">
-        <b>{{ m.name }}</b><span>{{ m.desc }}</span></button>
+        :class="{sel:recipe.creationMode===m.id}" :aria-pressed="recipe.creationMode===m.id" @click="setMode(m.id)">
+        <b>{{ m.name }}</b></button>
     </div>
+    <div v-if="tab==='pick'||tab==='theme'" class="mode-tip">{{ CREATION_MODES.find(m=>m.id===recipe.creationMode)?.desc }}</div>
     <section v-if="tab==='pick'">
       <div class="field"><label for="phone-name">小手机名字</label>
         <input id="phone-name" type="text" v-model="recipe.name" maxlength="40"></div>
-      <h2 class="section"><span v-html="icon('sparkle',20)"></span>功能预设</h2>
+      <nav class="jump" aria-label="搭建目录"><button type="button" v-for="(label,i) in ['方案','应用','功能','设置','分页','组件','自设']" @click="goToPart(i)">{{label}}</button></nav>
+      <h2 id="part-0" tabindex="-1" class="section"><span v-html="icon('sparkle',20)"></span>功能预设</h2>
       <div class="selection-status" role="status"><span>当前功能方案</span><strong>{{ featurePresetName }} <span v-if="featurePresetStatus!=='custom'" aria-hidden="true">✓</span></strong></div>
       <div class="mode-cards feature-presets">
         <button type="button" v-for="pr in FEATURE_PRESETS" :key="pr.id" class="mode-card"
@@ -717,7 +789,7 @@ createApp({
       </div>
       <div class="card" id="ai-quick-entry"><div class="mod-card"><div class="mod-main"><div class="mod-name">AI 接口 · 三格式</div><div class="mod-desc">OpenAI 兼容 / Claude / Gemini。启用后在成品设置填写，未填 Key 不调用。</div></div><button type="button" class="chip-btn2" :class="{sel:recipe.modules.includes('ai-engine')}" @click="toggle('ai-engine')" :aria-pressed="recipe.modules.includes('ai-engine')">{{recipe.modules.includes('ai-engine')?'已开启':'开启接口'}}</button></div></div>
       <div class="card" v-if="recipe.modules.includes('chat-core')"><div class="mod-card"><div class="mod-main"><div class="mod-name">语音输入与朗读</div><div class="mod-desc">系统语音 / 自填 STT、TTS API；成品里可独立设置。</div></div><button type="button" class="chip-btn2" :class="{sel:(recipe.features||[]).includes('chat-voice')}" :aria-pressed="(recipe.features||[]).includes('chat-voice')" @click="toggleFeature('chat-voice')">{{(recipe.features||[]).includes('chat-voice')?'已开启':'开启语音'}}</button></div></div>
-      <h2 class="section"><span v-html="icon('sparkle',20)"></span>选功能</h2>
+      <h2 id="part-1" tabindex="-1" class="section"><span v-html="icon('sparkle',20)"></span>选功能</h2>
       <p class="muted" style="margin:0 2px 6px">开启应用后，相关设置会自动加入成品。带锁的基础模块会保留。</p>
       <div class="find"><input type="search" v-model="search" placeholder="搜索应用或功能" aria-label="搜索模块"/><button class="chip-btn2" :class="{sel:selectedOnly}" @click="selectedOnly=!selectedOnly">只看已选</button></div>
       <details class="density"><summary>{{pagedModules.total}} 个模块 · 调整列表密度</summary>
@@ -802,7 +874,7 @@ createApp({
       </div>
       <p v-if="resolved.autoAdded.length" class="muted">已自动补齐依赖:{{ resolved.autoAdded.join('、') }}</p>
 
-      <h2 class="section"><span v-html="icon('star',20)"></span>细粒度子功能</h2>
+      <h2 id="part-2" tabindex="-1" class="section"><span v-html="icon('star',20)"></span>细粒度子功能</h2>
       <p class="muted">不用整个 App 全要:聊天表情、引用、世界书、一起听都能单独选。依赖会自动补齐并说明。</p>
       <div v-for="f in pagedFeatures.items" :key="f.id" class="card">
         <div class="mod-card"><div class="mod-main">
@@ -823,7 +895,7 @@ createApp({
         <button type="button" class="chip-btn2" :disabled="featurePage>=pagedFeatures.pages-1" @click="featurePage++">下一页</button>
       </div>
 
-      <h2 class="section"><span v-html="icon('gear',20)"></span>成品设置 · 显示哪些</h2>
+      <h2 id="part-3" tabindex="-1" class="section"><span v-html="icon('gear',20)"></span>成品设置 · 显示哪些</h2>
       <p class="muted">根据你选的功能自动组装。关掉的设置在成品里不出现,用合理默认值,功能照常。🔒 是系统/安全设置,始终显示。</p>
       <div v-for="sd in pagedSettings.items" :key="sd.id" class="card">
         <div class="mod-card"><div class="mod-main">
@@ -844,7 +916,7 @@ createApp({
         <button type="button" class="chip-btn2" :disabled="settingPage>=pagedSettings.pages-1" @click="settingPage++">下一页</button>
       </div>
 
-      <h2 class="section"><span v-html="icon('star',20)"></span>桌面分页与密度</h2>
+      <h2 id="part-4" tabindex="-1" class="section"><span v-html="icon('star',20)"></span>桌面分页与密度</h2>
       <p class="muted">单页滚动连续展示；多页左右滑动；分类页按名称切换，也可横滑。默认密度适用于所有未单独设置的分页，组件和 App 一起参与布局；大积木按实际占列自动续页，不会挤丢。窄屏优先缩小图标和横向间距。</p>
       <div class="chip-row" role="group" aria-label="分页模式">
         <button type="button" v-for="d in [{id:'scroll',n:'单页滚动'},{id:'swipe',n:'多页滑动'},{id:'category',n:'分类分页'}]"
@@ -928,7 +1000,7 @@ createApp({
       </div>
       <p v-for="d in resolved.degraded" :key="d" class="muted">{{ d }}</p>
 
-      <h2 class="section"><span v-html="icon('star',20)"></span>桌面组件</h2>
+      <h2 id="part-5" tabindex="-1" class="section"><span v-html="icon('star',20)"></span>桌面组件</h2>
       <div v-for="c in recipe.components" :key="c.id" class="card custom-item">
         <span><b>{{ (COMPONENTS.find(x=>x.id===c.componentId)||{}).name || c.componentId }}</b>
           <span class="muted">{{ c.text || '' }}</span></span>
@@ -947,7 +1019,7 @@ createApp({
             @click="addWidget(c.id)">+ {{ c.name }}</button>
         </div>
       </div>
-      <h2 class="section"><span v-html="icon('star',20)"></span>自定义页</h2>
+      <h2 id="part-6" tabindex="-1" class="section"><span v-html="icon('star',20)"></span>自定义页</h2>
       <div v-for="c in recipe.customApps" :key="c.id" class="card custom-item">
         <span><b>{{ c.name }}</b> <span class="muted">{{ {note:'便签页',list:'清单页',counter:'计数器',link:'链接页'}[c.kind] }}</span></span>
         <button type="button" class="mini-btn" @click="removeCustom(c.id)">删除</button>
@@ -964,8 +1036,16 @@ createApp({
     </section>
 
     <section v-if="tab==='theme'">
-      <h2 class="section"><span v-html="icon('sparkle',20)"></span>灵感库 · 看图选,不用懂设计</h2>
-      <p class="muted">点一张喜欢的图就套用,立刻能去「预览」看真机样子;不喜欢点导出页撤销,或换一组再挑。全部本地搭配,不花钱、不联网。</p>
+      <h2 class="section"><span v-html="icon('palette',20)"></span>App 内页风格</h2>
+      <div class="looks" role="group" aria-label="成品应用内页风格">
+        <button type="button" v-for="opt in [['illustrated','主题插画'],['paper','纸感手帐'],['quiet','留白极简']]" :key="opt[0]"
+          :aria-pressed="(recipe.appStyle||'illustrated')===opt[0]" :data-look="opt[0]" @click="recipe.appStyle=opt[0]">
+          <span class="look-cover"><i></i><i></i><img v-if="opt[0]==='illustrated'&&artOf(recipe.theme)" :src="artOf(recipe.theme)" alt=""></span>{{opt[1]}}
+        </button>
+      </div>
+      <p class="muted">独立于桌面主题。到预览里选「直达应用」试试效果。</p>
+      <h2 class="section"><span v-html="icon('sparkle',20)"></span>灵感库</h2>
+      <p class="muted">选一套配色，在「预览」里试用。可随时撤销。</p>
       <div class="chip-row">
         <button type="button" class="chip-btn2" :class="{sel:moodFilter==='全部'}" @click="moodFilter='全部'">全部感觉</button>
         <button type="button" v-for="m in MOODS" :key="m" class="chip-btn2"
@@ -976,7 +1056,7 @@ createApp({
           @click="pickInspiration(st.id)">
           <span class="mini-phone" :style="{background:inspPreview(st.id).bg}">
             <span class="mini-clock" :style="{color:inspPreview(st.id).text}">9:41</span>
-            <span class="mini-row"><i v-for="n in 4" :key="n"
+            <span class="mini-row"><i v-for="n in 4" :key="n" v-html="icon(['chat','heart','music','image'][n-1],15)"
               :style="{background:inspPreview(st.id).tile,borderRadius:inspPreview(st.id).radius}"></i></span>
             <span class="mini-bubble" :style="{background:inspPreview(st.id).bubble,color:inspPreview(st.id).text}">你好呀</span>
             <span class="mini-cta" :style="{background:inspPreview(st.id).accent}">开始聊天</span>
@@ -1000,7 +1080,7 @@ createApp({
             @click="pickCandidate(c)">
             <span class="mini-phone" :style="{background:previewOf(c.recipe).bg}">
               <span class="mini-clock" :style="{color:previewOf(c.recipe).text}">9:41</span>
-              <span class="mini-row"><i v-for="n in 4" :key="n"
+              <span class="mini-row"><i v-for="n in 4" :key="n" v-html="icon(['chat','heart','music','image'][n-1],15)"
                 :style="{background:previewOf(c.recipe).tile,borderRadius:previewOf(c.recipe).radius}"></i></span>
               <span class="mini-bubble" :style="{background:previewOf(c.recipe).bubble,color:previewOf(c.recipe).text}">你好呀</span>
               <span class="mini-cta" :style="{background:previewOf(c.recipe).accent}">开始聊天</span>
@@ -1111,7 +1191,8 @@ createApp({
         <label>字号缩放 {{ recipe.design.typography.scale }}
           <input type="range" min="0.8" max="1.4" step="0.05" v-model.number="recipe.design.typography.scale"></label>
         <label class="check-line"><input type="checkbox" v-model="recipe.design.navigation.labels">导航显示文字</label>
-        <label class="check-line"><input type="checkbox" v-model="recipe.design.lockscreen.enabled">启用锁屏(轻点解锁;选了锁屏密码模块时以密码锁为准)</label>
+        <label class="check-line"><input type="checkbox" v-model="recipe.design.lockscreen.enabled">启用主题开场锁屏（轻点解锁；已设置 PIN 时优先密码锁）</label>
+        <label v-if="recipe.design.lockscreen.enabled || recipe.modules.includes('lockscreen-pin')">锁屏风格<select v-model="recipe.design.lockscreen.style"><option value="art">主题插画</option><option value="minimal">极简留白</option><option value="clock">大字时钟</option></select></label><p class="muted">动效随五主题和自定义壁纸变化，关闭动效或安全模式时自动停用。</p>
       </div>
 
       </details>
@@ -1160,8 +1241,8 @@ createApp({
     </section>
 
     <section v-if="tab==='preview'">
-      <h2 class="section"><span v-html="icon('image',20)"></span>实时预览</h2>
-      <p class="muted">等比例手机框；单页模式可上下滚动，多页或分类模式可左右滑、点页码或分类。密度和单页设置在选功能页调整。空间不足的高密度页可页内上下滚动。点图标可真操作，预览与导出同一打包器。</p>
+      <div class="preview-bar"><h2 class="section">实时预览</h2><select aria-label="直达应用" @change="openPreview"><option value="" disabled selected>直达应用</option><option value="home">返回桌面</option><option v-for="app in previewTargets" :key="app.id" :value="app.id">{{app.name}}</option></select></div>
+      <p class="muted">点图标试用，左右滑动切页。预览数据不会带入成品。</p>
       <div class="phone-frame"><iframe :srcdoc="previewHtml" title="小手机预览"></iframe></div>
     </section>
 
@@ -1189,6 +1270,14 @@ createApp({
         <button type="button" class="big-btn ghost" @click="exportPentCustomPack">导出 p-ent 工坊包</button>
       </details>
       <div class="export-group">
+        <h3>版本与更新</h3>
+        <p class="muted">当前 {{VERSION}} · {{ updateType==='test'?'测试 APK（仅检测）':updateType==='release'?'正式 APK':'HTML 生成器' }}</p>
+        <p class="muted" role="status">{{ updateText }}</p>
+        <label class="check-row"><input type="checkbox" v-model="updateAuto"> 每天首次打开时检测正式发布版本</label>
+        <button class="big-btn ghost" type="button" :disabled="updateBusy" @click="checkUpdates(true)">检查 GitHub 更新</button>
+        <a v-if="updateLink && updateType!=='test'" class="big-btn ghost" :href="updateLink">下载对应正式版本</a>
+        <a class="big-btn ghost" :href="RELEASE_PAGE">打开 GitHub 发布页</a>
+        <p class="muted">检测只查询公开版本，不上传配方或数据。测试版不会自动下载/安装正式 APK。HTML 请另存新文件，先导出作品配方和成品私人备份，旧成品不会自动升级。</p>
         <h3>③ 其他</h3>
         <p class="muted">改错了可以退回一步;说明书和维护声明在下面,点开看。</p>
         <button type="button" class="big-btn ghost" @click="undo">撤销一步</button>

@@ -69,7 +69,7 @@ export const LOCK_CORE_SCRIPT = `
     clear:function(){pfDB.removeItem('gen_lock_pin');},
     lockNow:function(){var el=document.getElementById('pinlock');
       if(el&&read()&&location.hash!=='#rescue'){el.hidden=false;
-        var inp=document.getElementById('pin-input');if(inp){inp.value='';inp.focus();}}}
+        var inp=document.getElementById('pin-input');if(inp){inp.value='';}}}
   };
 })();
 </script>`;

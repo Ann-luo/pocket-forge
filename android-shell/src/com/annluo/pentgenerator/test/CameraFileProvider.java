@@ -1,4 +1,4 @@
-package com.annluo.pocketforge;
+package com.annluo.pentgenerator.test;
 
 import android.content.ContentProvider;
 import android.content.ContentValues;
@@ -19,7 +19,7 @@ import java.io.FileNotFoundException;
  * in-app album (IndexedDB) and the user exports it manually if wanted.
  */
 public class CameraFileProvider extends ContentProvider {
-    public static final String AUTHORITY = "com.annluo.pocketforge.fileprovider";
+    public static final String AUTHORITY = "com.annluo.pentgenerator.test.fileprovider";
 
     public static File cameraDir(android.content.Context ctx) {
         File dir = new File(ctx.getCacheDir(), "camera");

@@ -46,7 +46,7 @@ export interface PlannedPage { id:string; sourceId?:string; name:string; grid:De
 const cat=(id:string,layer?:string)=>{
   if(id==='settings')return '系统';
   if(['chat-core','memory-engine','forum','workshop'].includes(id))return '交流与创作';
-  if(['music','album'].includes(id))return '影音';
+  if(['music','album','camera'].includes(id))return '影音';
   return layer==='L3-tool'?'实用工具':'其他应用';
 };
 export function desktopItems(r:Recipe, selected?:string[]):DeskItem[] {
